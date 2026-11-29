@@ -167,6 +167,8 @@ class ReplacementReasonTest extends TestCase
             ->assertSee('aria-label="Close"', false)
             ->assertSee('Select Subject')
             ->assertDontSee('Select course')
+            ->assertSee('Tick every class group taking this replacement.')
+            ->assertDontSee('Hold Ctrl')
             ->assertSee('URUSAN RASMI')
             ->assertSee('Mesyuarat Rasmi');
     }

@@ -68,23 +68,46 @@
         <x-input-error :messages="$errors->get('academic_subject_offering_id')" class="mt-2" />
     </div>
 
-    <div>
-        <x-input-label for="academic_class_group_ids" value="Class Group" />
-        <select
-            id="academic_class_group_ids"
-            name="academic_class_group_ids[]"
-            x-model.number="selectedAcademicClassGroups"
-            required
-            multiple
-            size="5"
-            class="{{ $fieldClass }}"
-        >
+    <fieldset>
+        <legend class="sr-only">Class Group</legend>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="block text-sm font-medium text-zinc-700" aria-hidden="true">Class Group</span>
+            <div x-show="availableClassGroups.length > 1" x-cloak class="flex gap-2 text-xs font-semibold">
+                <button type="button" @click="selectedAcademicClassGroups = availableClassGroups.map((group) => Number(group.id))" class="rounded-md px-2 py-1 text-[var(--color-accent-text)] hover:bg-[var(--color-accent-soft)]">Select all</button>
+                <button type="button" @click="selectedAcademicClassGroups = []" class="rounded-md px-2 py-1 text-[var(--color-muted)] hover:bg-[var(--color-page)]">Clear</button>
+            </div>
+        </div>
+
+        <p x-show="!selectedOffering" class="mt-1 rounded-lg border border-dashed border-[var(--color-border)] px-3 py-4 text-sm text-[var(--color-muted)]">
+            Choose a subject first to see its class groups.
+        </p>
+        <p x-show="selectedOffering && availableClassGroups.length === 0" x-cloak class="mt-1 rounded-lg border border-dashed border-[var(--color-border)] px-3 py-4 text-sm text-[var(--color-muted)]">
+            No class groups are attached to this subject offering.
+        </p>
+
+        <div x-show="availableClassGroups.length > 0" x-cloak class="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <template x-for="classGroup in availableClassGroups" :key="classGroup.id">
-                <option :value="classGroup.id" x-text="classGroup.label" :selected="selectedAcademicClassGroups.map(Number).includes(Number(classGroup.id))"></option>
+                <label
+                    class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition duration-150"
+                    :class="selectedAcademicClassGroups.map(Number).includes(Number(classGroup.id))
+                        ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent-text)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--color-accent)]'"
+                >
+                    <input
+                        type="checkbox"
+                        name="academic_class_group_ids[]"
+                        :value="classGroup.id"
+                        x-model.number="selectedAcademicClassGroups"
+                        class="h-4 w-4 shrink-0 rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-[var(--color-accent)]"
+                    >
+                    <span class="min-w-0 break-words" x-text="classGroup.label"></span>
+                </label>
             </template>
-        </select>
-        <x-form-helper>Only class groups attached to the selected offering are listed. Hold Ctrl to select combined classes.</x-form-helper>
+        </div>
+
+        <p x-show="classError" x-cloak class="mt-2 text-sm font-medium text-red-600">Tick at least one class group.</p>
+        <x-form-helper>Tick every class group taking this replacement. Tick more than one for a combined class.</x-form-helper>
         <x-input-error :messages="$errors->get('academic_class_group_ids')" class="mt-2" />
         <x-input-error :messages="$errors->get('academic_class_group_ids.*')" class="mt-2" />
-    </div>
+    </fieldset>
 </section>

@@ -114,9 +114,11 @@
                 highlighted: 0,
                 evidenceName: '',
                 categoryError: false,
+                classError: false,
 
                 init() {
                     this.$watch('reasonCategory', () => { this.categoryError = false; });
+                    this.$watch('selectedAcademicClassGroups', () => { this.classError = false; });
                     this.offeringSearch = this.selectedOfferingRecord?.label ?? '';
                 },
 
@@ -159,6 +161,11 @@
                     if (invalid) {
                         this.step = n;
                         this.$nextTick(() => invalid.reportValidity());
+                        return false;
+                    }
+                    if (n === 1 && this.selectedAcademicClassGroups.length === 0) {
+                        this.step = n;
+                        this.classError = true;
                         return false;
                     }
                     return true;
