@@ -110,11 +110,14 @@
                 ...config,
                 steps: @js($steps),
                 offeringSearch: '',
+                suggestionsOpen: false,
+                highlighted: 0,
                 evidenceName: '',
                 categoryError: false,
 
                 init() {
                     this.$watch('reasonCategory', () => { this.categoryError = false; });
+                    this.offeringSearch = this.selectedOfferingRecord?.label ?? '';
                 },
 
                 isOpen() {
@@ -186,9 +189,54 @@
                     }
                 },
 
-                get visibleOfferings() {
-                    const search = this.offeringSearch.toLowerCase();
-                    return this.offerings.filter((offering) => offering.label.toLowerCase().includes(search));
+                get subjectSuggestions() {
+                    const search = this.offeringSearch.trim().toLowerCase();
+                    // Show the full list when the box is empty or still shows the chosen subject.
+                    if (!search || search === (this.selectedOfferingRecord?.label ?? '').toLowerCase()) {
+                        return this.offerings.slice(0, 50);
+                    }
+                    const terms = search.split(/\s+/);
+                    return this.offerings
+                        .filter((offering) => terms.every((term) => offering.label.toLowerCase().includes(term)))
+                        .slice(0, 50);
+                },
+                openSuggestions() {
+                    this.suggestionsOpen = true;
+                    const index = this.subjectSuggestions.findIndex((offering) => Number(offering.id) === Number(this.selectedOffering));
+                    this.highlighted = Math.max(index, 0);
+                },
+                onSubjectInput() {
+                    if (this.selectedOfferingRecord && this.offeringSearch !== this.selectedOfferingRecord.label) {
+                        this.selectedOffering = 0;
+                        this.syncOfferingClasses();
+                    }
+                    this.suggestionsOpen = true;
+                    this.highlighted = 0;
+                },
+                onSubjectBlur() {
+                    this.suggestionsOpen = false;
+                    if (this.selectedOfferingRecord) {
+                        this.offeringSearch = this.selectedOfferingRecord.label;
+                    }
+                },
+                moveHighlight(delta) {
+                    if (!this.suggestionsOpen) {
+                        this.openSuggestions();
+                        return;
+                    }
+                    const count = this.subjectSuggestions.length;
+                    if (count === 0) return;
+                    this.highlighted = (this.highlighted + delta + count) % count;
+                },
+                chooseHighlighted() {
+                    const offering = this.subjectSuggestions[this.highlighted];
+                    if (offering) this.chooseOffering(offering);
+                },
+                chooseOffering(offering) {
+                    this.selectedOffering = Number(offering.id);
+                    this.offeringSearch = offering.label;
+                    this.suggestionsOpen = false;
+                    this.syncOfferingClasses();
                 },
                 get selectedOfferingRecord() {
                     return this.offerings.find((offering) => Number(offering.id) === Number(this.selectedOffering));

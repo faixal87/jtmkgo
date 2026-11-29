@@ -17,24 +17,54 @@
         <x-input-error :messages="$errors->get('academic_semester_id')" class="mt-2" />
     </div>
 
-    <div>
-        <x-input-label for="academic_subject_offering_id" value="Course Code + Course Name" />
-        <x-text-input x-model="offeringSearch" type="search" class="{{ $fieldClass }}" placeholder="Search current semester offerings" />
-        <select
-            id="academic_subject_offering_id"
-            name="academic_subject_offering_id"
-            x-model.number="selectedOffering"
-            @change="syncOfferingClasses()"
+    <div class="relative">
+        <x-input-label for="subject_search" value="Select Subject" />
+        <input type="hidden" name="academic_subject_offering_id" :value="selectedOffering || ''">
+        <input
+            id="subject_search"
+            type="text"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="subject-suggestions"
+            :aria-expanded="suggestionsOpen ? 'true' : 'false'"
+            x-model="offeringSearch"
+            x-effect="$el.setCustomValidity(selectedOffering ? '' : 'Please choose a subject from the suggestions.')"
+            @focus="openSuggestions()"
+            @input="onSubjectInput()"
+            @blur="onSubjectBlur()"
+            @keydown.arrow-down.prevent="moveHighlight(1)"
+            @keydown.arrow-up.prevent="moveHighlight(-1)"
+            @keydown.enter="if (suggestionsOpen) { $event.preventDefault(); $event.stopPropagation(); chooseHighlighted(); }"
+            @keydown.escape="if (suggestionsOpen) { $event.stopPropagation(); suggestionsOpen = false; }"
             required
             @disabled($offerings->isEmpty())
-            class="{{ $fieldClass }} !mt-2"
+            placeholder="Type a subject code or name, e.g. DFC20283 or Database"
+            class="{{ $fieldClass }}"
         >
-            <option value="">Select course</option>
-            <template x-for="offering in visibleOfferings" :key="offering.id">
-                <option :value="offering.id" x-text="offering.label" :selected="Number(offering.id) === Number(selectedOffering)"></option>
+
+        <ul
+            id="subject-suggestions"
+            role="listbox"
+            x-show="suggestionsOpen"
+            x-cloak
+            class="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] py-1 text-sm shadow-lg"
+        >
+            <template x-for="(offering, index) in subjectSuggestions" :key="offering.id">
+                <li
+                    role="option"
+                    :aria-selected="Number(offering.id) === Number(selectedOffering) ? 'true' : 'false'"
+                    @mousedown.prevent="chooseOffering(offering)"
+                    @mouseenter="highlighted = index"
+                    class="cursor-pointer break-words px-3 py-2"
+                    :class="highlighted === index ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent-text)]' : 'text-[var(--color-text)]'"
+                    x-text="offering.label"
+                ></li>
             </template>
-        </select>
-        <x-form-helper>Courses are loaded from Academic Core current semester offerings.</x-form-helper>
+            <li x-show="subjectSuggestions.length === 0" class="px-3 py-2 text-[var(--color-muted)]">No matching subject in the current semester.</li>
+        </ul>
+
+        <x-form-helper>Subjects come from the current semester's Academic Core offerings.</x-form-helper>
         <x-input-error :messages="$errors->get('academic_subject_offering_id')" class="mt-2" />
     </div>
 
