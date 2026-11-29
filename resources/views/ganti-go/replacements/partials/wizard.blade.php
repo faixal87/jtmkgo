@@ -335,9 +335,24 @@
                             </p>
                             <h2 id="replacement-wizard-title" class="mt-1 break-words text-lg font-semibold tracking-tight text-[var(--color-text)]" x-text="title()"></h2>
                         </div>
-                        <button type="button" @click="close()" class="theme-button-secondary shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium">
-                            {{ $workflowLocked ? 'Change Type' : 'Close' }}
-                        </button>
+                        <div class="flex shrink-0 items-center gap-2">
+                            @if ($workflowLocked)
+                                <button type="button" @click="close()" class="theme-button-secondary rounded-lg px-3 py-1.5 text-sm font-medium">
+                                    Change Type
+                                </button>
+                            @endif
+                            <button
+                                type="button"
+                                @click="close()"
+                                aria-label="Close"
+                                title="Close"
+                                class="theme-button-secondary inline-flex h-9 w-9 items-center justify-center rounded-lg"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M6 6l12 12M18 6 6 18" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <ol class="mt-4 grid grid-cols-5 gap-2" aria-label="Form progress">
