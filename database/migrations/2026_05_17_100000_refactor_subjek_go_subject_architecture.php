@@ -168,20 +168,21 @@ return new class extends Migration
             }
 
             Schema::table('subjek_go_subject_class_groups', function (Blueprint $table): void {
-                if (Schema::hasIndex('subjek_go_subject_class_groups', 'subjek_go_subject_class_unique')) {
-                    $table->dropUnique('subjek_go_subject_class_unique');
-                }
-
-                if (Schema::hasIndex('subjek_go_subject_class_groups', 'subjek_go_subject_class_advisor_index')) {
-                    $table->dropIndex('subjek_go_subject_class_advisor_index');
-                }
-
+                // Drop the foreign keys before the indexes MySQL uses to back them (error 1553 otherwise).
                 if ($this->hasForeignKey('subjek_go_subject_class_groups', 'subjek_go_subject_class_groups_class_group_id_foreign')) {
                     $table->dropForeign(['class_group_id']);
                 }
 
                 if ($this->hasForeignKey('subjek_go_subject_class_groups', 'subjek_go_subject_class_groups_academic_advisor_user_id_foreign')) {
                     $table->dropForeign(['academic_advisor_user_id']);
+                }
+
+                if (Schema::hasIndex('subjek_go_subject_class_groups', 'subjek_go_subject_class_unique')) {
+                    $table->dropUnique('subjek_go_subject_class_unique');
+                }
+
+                if (Schema::hasIndex('subjek_go_subject_class_groups', 'subjek_go_subject_class_advisor_index')) {
+                    $table->dropIndex('subjek_go_subject_class_advisor_index');
                 }
 
                 $table->dropColumn(['class_group_id', 'academic_advisor_user_id']);

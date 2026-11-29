@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-JTMK Go is a Laravel intranet portal for JTMK POLIMAS staff — a centralized, single-sign-on access point for departmental modules (class replacement scheduling, staff photo repository, programme/activity paperwork, link repository, subject preference management, surveys). Stack: Laravel 13 + Breeze (Blade), Tailwind CSS, MySQL, Vite, Alpine.js, ApexCharts. Local dev runs on Laravel Herd.
+JTMK Go is a Laravel intranet portal for JTMK POLIMAS staff — a centralized, single-sign-on access point for departmental modules (class replacement scheduling, staff photo repository, programme/activity paperwork, link repository, subject preference management, surveys). Stack: Laravel 13 + Breeze (Blade), Tailwind CSS, MySQL, Vite, Alpine.js, ApexCharts. Local dev runs on Laravel Herd (PHP 8.4) with MySQL from XAMPP.
 
 Read `docs/JTMK_GO_PROJECT_CONTEXT.md` before making non-trivial changes — it is the canonical, actively-maintained spec of module behavior, workflow rules, and UX conventions and takes precedence over inference from code alone. Read `docs/JTMK_GO_DEPLOYMENT_RUNBOOK.md` before any deployment task.
 
@@ -41,7 +41,21 @@ php artisan migrate
 php artisan migrate:status
 ```
 
-Testing DB is SQLite in-memory (`phpunit.xml`), not the MySQL dev database — safe to run freely without touching real data.
+Do not run `composer setup`; it runs `php artisan migrate --force`.
+
+On this Windows machine `php` is Herd's `php.bat`, which Git Bash can't resolve. Run `php`/`artisan`/`composer` commands from PowerShell.
+
+**Test suite:**
+- `phpunit.xml` targets MySQL, not SQLite: `DB_CONNECTION=mysql` and `DB_DATABASE=:memory:`. `:memory:` is a separate database with that literal name on the local MySQL server, not the `jtmk_go` dev DB.
+- Always use `composer test`, or run `php artisan config:clear` first. If the config is cached, the test run ignores `phpunit.xml`, and `RefreshDatabase` would wipe the real dev DB.
+- SQLite is not an option: several migrations use raw MySQL DDL (`ALTER TABLE ... MODIFY`).
+- **Known failing Breeze-default tests** (14 in `tests/Feature/Auth/*` and `tests/Feature/ProfileTest.php`). These are pre-existing, not regressions:
+  - `UserFactory` doesn't set `account_status`, so factory users are `pending` and the `approved` middleware redirects them.
+  - Password reset is sent through the app's own mail jobs, not Breeze's `ResetPassword` notification.
+  - When writing new feature tests, create users with `['account_status' => 'approved']` (plus `is_super_admin => true` for admin routes).
+- **Migration fixes for fresh databases (2026-11-30):** the drop order in `2026_05_17_100000_refactor_subjek_go_subject_architecture` was fixed, and explicit short FK names were added in `2026_05_18_080000_create_academic_core_tables` and `2026_05_18_110000_link_ganti_go_replacements_to_academic_core`.
+  - Production had already run these migrations, so the changes don't affect it.
+  - On production, the original 64-char FK-name failure left `academic_subject_offering_class_groups` with **no FKs, unique index or secondary indexes**. App code must avoid duplicate links itself (`sync`/`syncWithoutDetaching`).
 
 ## Critical Development Rules
 
@@ -55,13 +69,14 @@ These come from `docs/JTMK_GO_PROJECT_CONTEXT.md` and are load-bearing — viola
 - Preserve existing routes where possible.
 - Keep UI labels in English unless a task specifically asks for Bahasa Melayu.
 - Before AWS deployment: commit/push to GitHub first, then ask permission before deploying unless the user explicitly says to deploy now.
+- `deploy.sh` does more than the runbook's deploy. It runs `git reset --hard origin/<branch>`, `composer install`, `php artisan migrate --force` and `npm run build`, then restarts php-fpm and nginx. Running it migrates production, which needs explicit approval. The runbook's pull-only deploy (§5/§6) keeps migration a separate, approved step.
 - These files were intentionally reverted/cancelled by the user — do not commit or deploy changes to them unless explicitly re-approved: `public/favicon.ico`, `public/favicon.png`, `go_logo_v1.png`, `resources/views/auth/login.blade.php`, `resources/views/welcome.blade.php`. They may show as locally dirty; ignore for unrelated work.
 
 ## Architecture
 
 ### Modular structure
 
-Each business module lives under `app/Modules/<ModuleName>/` with its own `Controllers/`, `Models/`, `Policies/`, `Requests/`, `Services/` — a self-contained slice rather than the framework-default flat `app/Http`, `app/Models`. Current modules: `AcademicCore`, `GantiGo`, `LinkGo`, `PhotoRepository`, `ProgramGo`, `SubjekGo`, `SurveyGo`. Platform-level (non-module) concerns — auth, users, module/access-control admin, profile, notifications — live in the conventional `app/Http/Controllers` (with `Auth/`, `ModuleAdmin/`, `SuperAdmin/` subfolders) and `app/Models`.
+Each business module lives under `app/Modules/<ModuleName>/` with its own `Controllers/`, `Models/`, `Policies/`, `Requests/`, `Services/` — a self-contained slice rather than the framework-default flat `app/Http`, `app/Models`. Current modules: `AcademicCore`, `GantiGo`, `LinkGo`, `PhotoRepository`, `ProgramGo`, `RubricGrading` (RubricGo), `SubjekGo`, `SurveyGo`. Platform-level (non-module) concerns — auth, users, module/access-control admin, profile, notifications — live in the conventional `app/Http/Controllers` (with `Auth/`, `ModuleAdmin/`, `SuperAdmin/` subfolders) and `app/Models`.
 
 Business logic that spans more than simple CRUD belongs in a module's `Services/` class (e.g. `GantiGo\Services\ClassReplacementWorkflowService` drives the replacement status state machine and notifications), not in controllers.
 
@@ -87,7 +102,7 @@ auth → session.timeout → verified → approved → module.access:<slug> → 
 
 Middleware aliases are registered in `bootstrap/app.php`, not `app/Http/Kernel.php` (Laravel 13's bootstrap-based middleware config).
 
-Per-module `view-<slug>`/`manage-<slug>` gates (e.g. `manage-academic-core`) are registered in `AppServiceProvider::boot()`, each delegating to that module's `Policies/` class — this is what routes like `can:manage-academic-core` check.
+Per-module ability gates are registered in `AppServiceProvider::boot()`, each delegating to that module's `Policies/` class. Routes like `can:manage-academic-core` check these gates. Besides `view-<slug>`/`manage-<slug>`, there are module-specific abilities: `submit-program-go`, `upload-photo-repository`, `select-subjek-go`, `answer-survey-go`, `view-<slug>-analytics`. Check that list before adding a new permission check.
 
 ### Access control model
 

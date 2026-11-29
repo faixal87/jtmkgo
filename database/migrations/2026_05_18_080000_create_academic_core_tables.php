@@ -87,8 +87,9 @@ return new class extends Migration
         if (! Schema::hasTable('academic_subject_offering_class_groups')) {
             Schema::create('academic_subject_offering_class_groups', function (Blueprint $table): void {
                 $table->id();
-                $table->foreignId('academic_subject_offering_id')->constrained('academic_subject_offerings')->cascadeOnDelete();
-                $table->foreignId('academic_class_group_id')->constrained('academic_class_groups')->restrictOnDelete();
+                // Explicit names: the auto-generated ones exceed MySQL's 64-character identifier limit.
+                $table->foreignId('academic_subject_offering_id')->constrained('academic_subject_offerings', 'id', 'academic_offering_class_offering_fk')->cascadeOnDelete();
+                $table->foreignId('academic_class_group_id')->constrained('academic_class_groups', 'id', 'academic_offering_class_group_fk')->restrictOnDelete();
                 $table->timestamps();
 
                 $table->unique(

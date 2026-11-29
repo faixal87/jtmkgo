@@ -48,7 +48,8 @@ return new class extends Migration
             Schema::create('ganti_go_replacement_class_groups', function (Blueprint $table): void {
                 $table->id();
                 $table->foreignId('class_replacement_id')->constrained('class_replacements')->cascadeOnDelete();
-                $table->foreignId('academic_class_group_id')->constrained('academic_class_groups')->restrictOnDelete();
+                // Explicit name: the auto-generated one exceeds MySQL's 64-character identifier limit.
+                $table->foreignId('academic_class_group_id')->constrained('academic_class_groups', 'id', 'ganti_go_replacement_class_group_fk')->restrictOnDelete();
                 $table->timestamps();
 
                 $table->unique(
