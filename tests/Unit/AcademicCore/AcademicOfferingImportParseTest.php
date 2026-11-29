@@ -14,7 +14,7 @@ class AcademicOfferingImportParseTest extends TestCase
     {
         $path = $this->csvFile("\xEF\xBB\xBFCourse_Code,course_name,class_name,coordinator,catatan\n dfc20283 ,DATABASE   FUNDAMENTALS,cm dit1b,,note\n\n");
 
-        $parsed = (new AcademicOfferingImportService())->parse($path);
+        $parsed = (new AcademicOfferingImportService)->parse($path);
 
         $this->assertSame([], $parsed['errors']);
         $this->assertSame([[
@@ -30,7 +30,7 @@ class AcademicOfferingImportParseTest extends TestCase
     {
         $path = $this->csvFile("course_code;course_name;class_name\nDFC20283;DATABASE FUNDAMENTALS;DIT2A\n");
 
-        $parsed = (new AcademicOfferingImportService())->parse($path);
+        $parsed = (new AcademicOfferingImportService)->parse($path);
 
         $this->assertSame([], $parsed['errors']);
         $this->assertSame('DIT2A', $parsed['rows'][0]['class_name']);
@@ -40,7 +40,7 @@ class AcademicOfferingImportParseTest extends TestCase
     {
         $path = $this->csvFile("course_code,class_name\nDFC20283,DIT2A\n");
 
-        $parsed = (new AcademicOfferingImportService())->parse($path);
+        $parsed = (new AcademicOfferingImportService)->parse($path);
 
         $this->assertSame(['Missing required column(s): course_name.'], $parsed['errors']);
         $this->assertSame([], $parsed['rows']);
@@ -50,7 +50,7 @@ class AcademicOfferingImportParseTest extends TestCase
     {
         $path = $this->csvFile("course_code,course_name,class_name\n".str_repeat("DFC20283,DATABASE FUNDAMENTALS,DIT2A\n", AcademicOfferingImportService::MAX_ROWS + 1));
 
-        $parsed = (new AcademicOfferingImportService())->parse($path);
+        $parsed = (new AcademicOfferingImportService)->parse($path);
 
         $this->assertSame(['The file has more than 2000 data rows.'], $parsed['errors']);
         $this->assertSame([], $parsed['rows']);

@@ -5,7 +5,10 @@
                 <h2 class="text-xl font-semibold leading-tight text-[var(--color-text)]">Subject Offerings</h2>
                 <p class="mt-1 text-sm text-[var(--color-muted)]">Semester-specific offerings built from reusable subjects and class groups.</p>
             </div>
-            <a href="{{ route('academic-core.offerings.create') }}" class="theme-button-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold">Create Offering</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('academic-core.offerings.import.create') }}" class="theme-button-secondary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold">Import CSV</a>
+                <a href="{{ route('academic-core.offerings.create') }}" class="theme-button-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold">Create Offering</a>
+            </div>
         </div>
     </x-slot>
 

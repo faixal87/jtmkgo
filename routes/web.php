@@ -20,6 +20,7 @@ use App\Modules\AcademicCore\Controllers\AcademicClassGroupController;
 use App\Modules\AcademicCore\Controllers\AcademicSemesterController;
 use App\Modules\AcademicCore\Controllers\AcademicSubjectController;
 use App\Modules\AcademicCore\Controllers\AcademicSubjectOfferingController;
+use App\Modules\AcademicCore\Controllers\AcademicSubjectOfferingImportController;
 use App\Modules\GantiGo\Controllers\AdminReplacementController as GantiGoAdminReplacementController;
 use App\Modules\GantiGo\Controllers\ClassGroupController as GantiGoClassGroupController;
 use App\Modules\GantiGo\Controllers\ClassReplacementController as GantiGoClassReplacementController;
@@ -256,6 +257,10 @@ Route::middleware(['auth', 'session.timeout', 'verified', 'approved', 'can:manag
             ->parameters(['class-groups' => 'classGroup'])
             ->except(['show', 'destroy']);
 
+        Route::get('offerings/import', [AcademicSubjectOfferingImportController::class, 'create'])->name('offerings.import.create');
+        Route::get('offerings/import/template', [AcademicSubjectOfferingImportController::class, 'template'])->name('offerings.import.template');
+        Route::post('offerings/import/preview', [AcademicSubjectOfferingImportController::class, 'preview'])->name('offerings.import.preview');
+        Route::post('offerings/import', [AcademicSubjectOfferingImportController::class, 'store'])->name('offerings.import.store');
         Route::patch('offerings/{offering}/toggle', [AcademicSubjectOfferingController::class, 'toggle'])->name('offerings.toggle');
         Route::patch('offerings/{offering}/archive', [AcademicSubjectOfferingController::class, 'archive'])->name('offerings.archive');
         Route::delete('offerings/{offering}', [AcademicSubjectOfferingController::class, 'destroy'])->name('offerings.destroy');
