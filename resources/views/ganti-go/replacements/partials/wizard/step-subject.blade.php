@@ -1,13 +1,13 @@
 <section data-step="1" x-show="step === 1" x-cloak class="space-y-5">
     <div>
-        <h3 class="text-base font-semibold text-slate-950">Subject &amp; Classes</h3>
-        <p class="mt-1 text-sm text-slate-500">Choose the course and the class groups whose class needs replacing.</p>
+        <h3 class="{{ $headingClass }}">Subject &amp; Classes</h3>
+        <p class="mt-1 {{ $mutedClass }}">Choose the course and the class groups whose class needs replacing.</p>
     </div>
 
     <div>
         <x-input-label value="Academic Semester" />
         <input type="hidden" name="academic_semester_id" value="{{ $selectedSemester }}">
-        <div class="mt-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+        <div class="mt-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-page)] px-3 py-2 text-sm text-[var(--color-text)]">
             @if ($activeSemester)
                 {{ $activeSemester->name }} ({{ $activeSemester->academic_session }})
             @else
@@ -19,7 +19,7 @@
 
     <div>
         <x-input-label for="academic_subject_offering_id" value="Course Code + Course Name" />
-        <x-text-input x-model="offeringSearch" type="search" class="mt-1 block w-full" placeholder="Search current semester offerings" />
+        <x-text-input x-model="offeringSearch" type="search" class="{{ $fieldClass }}" placeholder="Search current semester offerings" />
         <select
             id="academic_subject_offering_id"
             name="academic_subject_offering_id"
@@ -27,7 +27,7 @@
             @change="syncOfferingClasses()"
             required
             @disabled($offerings->isEmpty())
-            class="mt-2 block w-full rounded-lg border-slate-300 shadow-sm focus:border-slate-900 focus:ring-slate-900"
+            class="{{ $fieldClass }} !mt-2"
         >
             <option value="">Select course</option>
             <template x-for="offering in visibleOfferings" :key="offering.id">
@@ -47,7 +47,7 @@
             required
             multiple
             size="5"
-            class="mt-1 block w-full rounded-lg border-slate-300 shadow-sm focus:border-slate-900 focus:ring-slate-900"
+            class="{{ $fieldClass }}"
         >
             <template x-for="classGroup in availableClassGroups" :key="classGroup.id">
                 <option :value="classGroup.id" x-text="classGroup.label" :selected="selectedAcademicClassGroups.map(Number).includes(Number(classGroup.id))"></option>
