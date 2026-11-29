@@ -15,10 +15,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class ClassReplacement extends Model
 {
     public const STATUS_PLANNED = 'planned';
+
     public const STATUS_PENDING_VERIFICATION = 'pending_verification';
+
     public const STATUS_VERIFIED = 'verified';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUS_OVERDUE = 'overdue';
 
     public const STATUSES = [
@@ -39,10 +44,15 @@ class ClassReplacement extends Model
     ];
 
     public const REASON_CUTI_REHAT = 'cuti_rehat';
+
     public const REASON_URUSAN_RASMI = 'urusan_rasmi';
+
     public const REASON_KURSUS = 'kursus';
+
     public const REASON_EL_MC = 'el_mc';
+
     public const REASON_PROGRAM_JABATAN = 'program_jabatan';
+
     public const REASON_LAIN_LAIN = 'lain_lain';
 
     public const REPLACEMENT_REASONS = [

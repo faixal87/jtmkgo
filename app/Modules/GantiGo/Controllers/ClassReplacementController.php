@@ -12,10 +12,12 @@ use App\Modules\GantiGo\Requests\StoreClassReplacementRequest;
 use App\Modules\GantiGo\Requests\SubmitImplementationRequest;
 use App\Modules\GantiGo\Requests\UpdateClassReplacementRequest;
 use App\Modules\GantiGo\Services\ClassReplacementWorkflowService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -113,8 +115,9 @@ class ClassReplacementController extends Controller
             'semesters' => $activeSemester ? collect([$activeSemester]) : collect(),
             'offerings' => $this->academicOfferingsFor($activeSemester),
             'methods' => ClassReplacement::REPLACEMENT_METHODS,
-            'reasons' => ClassReplacement::replacementReasonOptions(),
+            'reasonCategories' => ClassReplacement::reasonCategoryOptions(),
             'evidenceRequired' => GantiGoSetting::bool('require_evidence_upload'),
+            'initialStep' => $this->initialWizardStep($request),
         ]);
     }
 
@@ -192,8 +195,9 @@ class ClassReplacementController extends Controller
             'semesters' => $semester ? collect([$semester]) : collect(),
             'offerings' => $offerings,
             'methods' => ClassReplacement::REPLACEMENT_METHODS,
-            'reasons' => ClassReplacement::replacementReasonOptions(),
+            'reasonCategories' => ClassReplacement::reasonCategoryOptions(),
             'evidenceRequired' => GantiGoSetting::bool('require_evidence_upload'),
+            'initialStep' => $this->initialWizardStep($request),
         ]);
     }
 
@@ -260,8 +264,29 @@ class ClassReplacementController extends Controller
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, AcademicSubjectOffering>
+     * @return Collection<int, AcademicSubjectOffering>
      */
+    /**
+     * The wizard step to reopen on after a failed submit: the earliest step holding an error.
+     */
+    private function initialWizardStep(Request $request): int
+    {
+        $errors = $request->session()->get('errors');
+
+        if (! $errors instanceof ViewErrorBag || $errors->getBag('default')->isEmpty()) {
+            return 1;
+        }
+
+        return (int) collect($errors->getBag('default')->keys())
+            ->map(fn (string $key): int => match (true) {
+                str_starts_with($key, 'original_') => 2,
+                str_starts_with($key, 'replacement_'), in_array($key, ['already_implemented', 'evidence_file'], true) => 3,
+                in_array($key, ['reason_category', 'reason', 'remarks'], true) => 4,
+                default => 1,
+            })
+            ->min();
+    }
+
     private function academicOfferingsFor(?AcademicSemester $semester)
     {
         return AcademicSubjectOffering::query()

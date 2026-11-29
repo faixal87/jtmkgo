@@ -116,6 +116,47 @@ class ReplacementReasonTest extends TestCase
             ->assertSessionHasErrors('reason_category');
     }
 
+    public function test_the_edit_page_asks_for_a_new_reason_on_legacy_records(): void
+    {
+        $replacement = ClassReplacement::query()->create([
+            'user_id' => $this->lecturer->id,
+            'academic_semester_id' => $this->payload['academic_semester_id'],
+            'academic_subject_offering_id' => $this->payload['academic_subject_offering_id'],
+            'already_implemented' => false,
+            'original_class_date' => $this->payload['original_class_date'],
+            'original_start_time' => '08:00:00',
+            'original_end_time' => '10:00:00',
+            'replacement_date' => $this->payload['replacement_date'],
+            'replacement_start_time' => '14:00:00',
+            'replacement_end_time' => '16:00:00',
+            'replacement_method' => 'Online',
+            'reason' => 'kursus',
+            'remarks' => 'Legacy record',
+            'status' => ClassReplacement::STATUS_PLANNED,
+        ]);
+        $replacement->academicClassGroups()->sync($this->payload['academic_class_group_ids']);
+
+        $this->actingAs($this->lecturer)
+            ->get(route('ganti-go.replacements.edit', $replacement))
+            ->assertOk()
+            ->assertSee('Edit Details')
+            ->assertSee('Previous reason:')
+            ->assertSee('URUSAN RASMI — KURSUS');
+    }
+
+    public function test_a_failed_submit_reopens_the_wizard_with_errors(): void
+    {
+        $payload = $this->payload;
+        unset($payload['remarks']);
+
+        $this->actingAs($this->lecturer)
+            ->from(route('ganti-go.replacements.create'))
+            ->followingRedirects()
+            ->post(route('ganti-go.replacements.store'), $payload)
+            ->assertOk()
+            ->assertSee('The remarks field is required.');
+    }
+
     public function test_the_create_page_renders_the_wizard(): void
     {
         $this->actingAs($this->lecturer)
