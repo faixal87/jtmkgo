@@ -65,7 +65,8 @@ class StoreClassReplacementRequest extends FormRequest
                 'string',
                 'max:255',
             ],
-            'reason' => ['required', 'string', Rule::in(array_keys(ClassReplacement::replacementReasonOptions()))],
+            'reason_category' => ['required', 'string', Rule::in(array_keys(ClassReplacement::reasonCategoryOptions()))],
+            'reason' => ['required', 'string', Rule::in(ClassReplacement::selectableReasonKeys())],
             'remarks' => ['required', 'string'],
             'evidence_file' => [
                 Rule::requiredIf(fn () => $this->boolean('already_implemented') && GantiGoSetting::bool('require_evidence_upload')),
@@ -80,6 +81,7 @@ class StoreClassReplacementRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            $this->validateReasonCategory($validator);
             $this->validateReplacementDateByWorkflow($validator);
 
             if (! $this->filled(['academic_semester_id', 'academic_subject_offering_id'])) {
@@ -133,6 +135,20 @@ class StoreClassReplacementRequest extends FormRequest
                 );
             }
         });
+    }
+
+    private function validateReasonCategory(Validator $validator): void
+    {
+        $reason = $this->input('reason');
+        $category = $this->input('reason_category');
+
+        if (! is_string($reason) || ! is_string($category) || $validator->errors()->hasAny(['reason', 'reason_category'])) {
+            return;
+        }
+
+        if (! ClassReplacement::reasonBelongsToCategory($reason, $category)) {
+            $validator->errors()->add('reason', 'The selected reason does not belong to the selected category.');
+        }
     }
 
     private function validateReplacementDateByWorkflow(Validator $validator): void

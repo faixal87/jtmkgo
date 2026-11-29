@@ -54,6 +54,69 @@ class ClassReplacement extends Model
         self::REASON_LAIN_LAIN => 'LAIN-LAIN',
     ];
 
+    /**
+     * Selectable replacement reasons, grouped by category. Labels are official department
+     * terms (Bahasa Melayu). Keys are stored in `reason`; the category is derived from them.
+     * `cuti_rehat` and `lain_lain` deliberately reuse legacy keys with the same meaning.
+     *
+     * @var array<string, array{label: string, description: string, reasons: array<string, string>}>
+     */
+    public const REASON_CATEGORIES = [
+        'rasmi' => [
+            'label' => 'URUSAN RASMI',
+            'description' => 'Tugasan rasmi berkaitan jabatan, institusi atau organisasi luar.',
+            'reasons' => [
+                'rasmi_mesyuarat' => 'Mesyuarat Rasmi',
+                'rasmi_luar_kawasan' => 'Urusan Rasmi di Luar Kawasan',
+                'rasmi_dalam_institusi' => 'Urusan Rasmi di Dalam Institusi',
+                'rasmi_kursus' => 'Menghadiri Kursus / Latihan / Bengkel',
+                'rasmi_seminar' => 'Menghadiri Seminar / Persidangan',
+                'rasmi_pembentangan' => 'Pembentangan / Penilaian / Pertandingan',
+                'rasmi_penceramah' => 'Penceramah / Fasilitator Jemputan',
+                'rasmi_agensi_industri' => 'Tugas Rasmi di Agensi / Industri',
+                'rasmi_peperiksaan' => 'Tugas Peperiksaan',
+                'rasmi_audit' => 'Audit / Akreditasi / Pemantauan',
+                'rasmi_mengiringi_pelajar' => 'Mengiringi Pelajar ke Program / Pertandingan',
+                'rasmi_panel_juri' => 'Panel Penilai / Juri',
+                'rasmi_program_rasmi' => 'Program Rasmi POLIMAS / JPPKK',
+            ],
+        ],
+        'cuti' => [
+            'label' => 'CUTI',
+            'description' => 'Ketidakhadiran disebabkan cuti yang diluluskan atau direkodkan.',
+            'reasons' => [
+                self::REASON_CUTI_REHAT => 'Cuti Rehat',
+                'cuti_sakit' => 'Cuti Sakit (MC)',
+                'cuti_kelompok' => 'Cuti Kelompok',
+                'cuti_kecemasan' => 'Cuti Kecemasan',
+                'cuti_tanpa_rekod' => 'Cuti Tanpa Rekod',
+                'cuti_lain_diluluskan' => 'Cuti Lain yang Diluluskan',
+            ],
+        ],
+        'lain' => [
+            'label' => 'URUSAN LAIN',
+            'description' => 'Keadaan khas yang menyebabkan pensyarah tidak dapat menjalankan kelas.',
+            'reasons' => [
+                'lain_keluarga' => 'Urusan Keluarga',
+                'lain_peribadi' => 'Urusan Peribadi',
+                'lain_kecemasan' => 'Kecemasan / Kemalangan',
+                self::REASON_LAIN_LAIN => 'Lain-lain Alasan',
+            ],
+        ],
+    ];
+
+    /**
+     * Legacy reason keys that are display-only, mapped to their category.
+     *
+     * @var array<string, string>
+     */
+    public const LEGACY_REASON_CATEGORIES = [
+        self::REASON_URUSAN_RASMI => 'rasmi',
+        self::REASON_KURSUS => 'rasmi',
+        self::REASON_PROGRAM_JABATAN => 'rasmi',
+        self::REASON_EL_MC => 'cuti',
+    ];
+
     protected $fillable = [
         'semester_id',
         'academic_semester_id',
@@ -268,6 +331,49 @@ class ClassReplacement extends Model
         return self::REPLACEMENT_REASONS;
     }
 
+    /**
+     * @return array<string, array{label: string, description: string, reasons: array<string, string>}>
+     */
+    public static function reasonCategoryOptions(): array
+    {
+        return self::REASON_CATEGORIES;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function selectableReasonKeys(): array
+    {
+        return array_merge(...array_values(array_map(
+            fn (array $category): array => array_keys($category['reasons']),
+            self::REASON_CATEGORIES
+        )));
+    }
+
+    public static function reasonCategoryFor(?string $reason): ?string
+    {
+        if (! $reason) {
+            return null;
+        }
+
+        $normalized = self::normalizeReasonValue($reason);
+
+        foreach (self::REASON_CATEGORIES as $key => $category) {
+            if (array_key_exists($normalized, $category['reasons'])) {
+                return $key;
+            }
+        }
+
+        return self::LEGACY_REASON_CATEGORIES[$normalized] ?? null;
+    }
+
+    public static function reasonBelongsToCategory(?string $reason, ?string $category): bool
+    {
+        return $reason !== null
+            && $category !== null
+            && array_key_exists($reason, self::REASON_CATEGORIES[$category]['reasons'] ?? []);
+    }
+
     public static function reasonLabelFor(?string $reason): string
     {
         if (! $reason) {
@@ -275,8 +381,20 @@ class ClassReplacement extends Model
         }
 
         $normalized = self::normalizeReasonValue($reason);
+        $categoryKey = self::reasonCategoryFor($normalized);
 
-        return self::REPLACEMENT_REASONS[$normalized] ?? strtoupper($reason);
+        if ($categoryKey === null) {
+            return self::REPLACEMENT_REASONS[$normalized] ?? strtoupper($reason);
+        }
+
+        $categoryLabel = self::REASON_CATEGORIES[$categoryKey]['label'];
+        $reasonLabel = self::REASON_CATEGORIES[$categoryKey]['reasons'][$normalized]
+            ?? self::REPLACEMENT_REASONS[$normalized]
+            ?? strtoupper($reason);
+
+        return strcasecmp($categoryLabel, $reasonLabel) === 0
+            ? $categoryLabel
+            : "{$categoryLabel} — {$reasonLabel}";
     }
 
     public static function normalizeReasonValue(mixed $reason): mixed
