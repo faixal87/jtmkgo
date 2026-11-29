@@ -55,7 +55,7 @@ On this Windows machine `php` is Herd's `php.bat`, which Git Bash can't resolve.
   - When writing new feature tests, create users with `['account_status' => 'approved']` (plus `is_super_admin => true` for admin routes).
 - **Migration fixes for fresh databases (2026-11-30):** the drop order in `2026_05_17_100000_refactor_subjek_go_subject_architecture` was fixed, and explicit short FK names were added in `2026_05_18_080000_create_academic_core_tables` and `2026_05_18_110000_link_ganti_go_replacements_to_academic_core`.
   - Production had already run these migrations, so the changes don't affect it.
-  - On production, the original 64-char FK-name failure left `academic_subject_offering_class_groups` with **no FKs, unique index or secondary indexes**. App code must avoid duplicate links itself (`sync`/`syncWithoutDetaching`).
+  - On production, the original 64-char FK-name failure had left `academic_subject_offering_class_groups` and `ganti_go_replacement_class_groups` missing FKs and unique indexes. `2026_11_30_010000_repair_academic_link_table_constraints` adds whatever is missing, using the original names. It does nothing on fresh databases, and its `down()` is intentionally empty.
 
 ## Critical Development Rules
 
