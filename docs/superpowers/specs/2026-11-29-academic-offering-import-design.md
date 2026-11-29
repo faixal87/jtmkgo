@@ -86,6 +86,7 @@ Lookup is by `(academic_semester_id, programme_id, class_name)` and excludes sof
 |---|---|
 | Not found | **Create**: the selected semester and programme, `class_name`, `current_semester` = the first digit run in the name (`CMDIT5` → 5, `DIT2A` → 2, `DITKL` → null), `cohort` null, `is_active` true. |
 | Inactive | **Warning**; the group is still linked. |
+| Archived (`archived_at` set) | **Error**: "Class group <name> is archived." |
 
 ### Offerings
 
@@ -93,7 +94,7 @@ One offering per `(semester, subject, programme)`. Soft-deleted offerings are ig
 
 | Found state | Result |
 |---|---|
-| Not found | **Create** with `is_active` true and the coordinator if one was resolved. Link all of its class groups. |
+| Not found | **Create** with `is_active` true, the coordinator if one was resolved, and `offered_semester` derived from its classes (the unique `current_semester` values, sorted and joined with ` & `, e.g. `4 & 5`; null if none). This matches last semester's hand-entered values, and SubjekGo displays it. Link all of its class groups. |
 | Exists, not archived | **Extend**: `syncWithoutDetaching` the CSV class groups. Coordinator is set only if currently null. |
 | Exists, archived | **Error**. |
 | More than one exists | **Error**: "Duplicate offerings exist for <code>; resolve manually." |
