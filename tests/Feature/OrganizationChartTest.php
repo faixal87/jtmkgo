@@ -93,4 +93,50 @@ class OrganizationChartTest extends TestCase
         $migration->up();
         $this->assertDatabaseHas('organization_chart_assignments', ['user_id' => $webStaff->id, 'placement' => 'sad-staff']);
     }
+
+    public function test_staff_are_ordered_by_grade_with_acting_grades_after_the_plain_grade(): void
+    {
+        $approved = User::factory()->state(['account_status' => 'approved']);
+        $staff = [
+            'SALEHAH BINTI OMAR' => 'DH10',
+            'ANIS ELIANI BINTI ABDUL RAHMAN' => 'DH13 (M)',
+            'UMAIMAH BINTI MOKHTAR' => 'DH13',
+            'AFZANIZAM BIN ALIAS' => 'DH14 (M)',
+            'MAZUIN BINTI STAPAH @ SALLEH' => 'DH13',
+        ];
+        foreach ($staff as $name => $grade) {
+            $approved->create(['name' => $name, 'grade' => $grade]);
+        }
+        $this->assignInitialPlacements();
+
+        $chart = $this->actingAs($approved->create())->getJson(route('organization-chart.index'))->assertOk()->json();
+
+        $this->assertSame(
+            ['AFZANIZAM BIN ALIAS', 'MAZUIN BINTI STAPAH @ SALLEH', 'UMAIMAH BINTI MOKHTAR', 'ANIS ELIANI BINTI ABDUL RAHMAN', 'SALEHAH BINTI OMAR'],
+            collect($chart['tracks'][0]['groups'])->flatMap(fn (array $group) => array_column($group['people'], 'name'))->all(),
+        );
+    }
+
+    public function test_a_cutout_is_used_only_for_the_photo_it_was_made_from(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('organization-chart/first.webp', 'cutout');
+        $head = User::factory()->create(['name' => 'NOOR AZMIZA BINTI IDERIS', 'account_status' => 'approved', 'profile_photo' => 'profile-photos/first.webp']);
+        $this->assignInitialPlacements();
+        $url = route('organization-chart.index');
+
+        $this->actingAs($head)->getJson($url)
+            ->assertJsonPath('head.photoUrl', Storage::url('organization-chart/first.webp'))
+            ->assertJsonPath('head.photoFallbackUrls', [Storage::url('profile-photos/first.webp')]);
+
+        $head->update(['profile_photo' => 'profile-photos/second.webp']);
+
+        $this->getJson($url)->assertJsonPath('head.photoUrl', Storage::url('profile-photos/second.webp'));
+    }
+
+    /** The migration seeds placements from existing staff, so it has to run again once the test's staff exist. */
+    private function assignInitialPlacements(): void
+    {
+        (require database_path('migrations/2026_12_14_000000_create_organization_chart_assignments_table.php'))->up();
+    }
 }

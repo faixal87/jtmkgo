@@ -2,48 +2,42 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../css/organization-chart.css';
 
-function Avatar({ person, featured = false, className = featured ? 'org-chart__avatar org-chart__avatar--featured' : 'org-chart__avatar' }) {
+function Photo({ person }) {
     const [brokenPhotos, setBrokenPhotos] = useState([]);
     const photoUrls = [person?.photoUrl, ...(person?.photoFallbackUrls ?? [])];
     const photoUrl = photoUrls.find((url) => url && !brokenPhotos.includes(url));
 
     return (
-        <span className={className} aria-hidden="true">
+        <span className="org-photo" aria-hidden="true">
             {photoUrl ? (
-                <img key={photoUrl} src={photoUrl} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" onError={() => setBrokenPhotos((urls) => [...urls, photoUrl])} />
+                <img key={photoUrl} src={photoUrl} alt="" decoding="async" onError={() => setBrokenPhotos((urls) => [...urls, photoUrl])} />
             ) : person?.initials || '—'}
         </span>
     );
 }
 
-// Records mix "NOR AINI BINTI ALI" with "Ts. Nor Aini binti Ali"; show them all one way.
+// Records mix "NOR AINI BINTI ALI" with "Ts.Nor Aini binti Ali"; show them all one way.
 function displayName(name) {
     return name.replace(/\p{L}[\p{L}'’]+/gu, (word) => {
         if (word !== word.toUpperCase() || /^(?:II|III|IV)$/.test(word)) return word;
         if (/^(?:BIN|BINTI|BT|BTE)$/.test(word)) return word.toLowerCase();
         return word[0] + word.slice(1).toLowerCase();
-    });
+    }).replace(/\.(?=\p{L})/gu, '. ');
 }
 
-function PersonCard({ person, labels, role, groupGrade, onSelect, featured = false, filtered = false }) {
-    const className = [
-        'org-chart__person',
-        featured && 'org-chart__person--featured',
-        filtered && person?.matches && 'org-chart__person--match',
-    ].filter(Boolean).join(' ');
-
-    // Inside a grade group the heading already states the grade, so only repeat it when it adds something, e.g. "DH12 (M)".
-    const grade = groupGrade === undefined ? person?.grade || labels.ungraded : person?.grade !== groupGrade && person?.grade;
-    const details = person ? [person.shortCode, grade].filter(Boolean).join(' · ') : '';
-
+function PersonCard({ person, labels, level, role, onSelect, filtered = false }) {
+    const className = `org-node org-node--${level}${filtered && person?.matches ? ' org-node--match' : ''}`;
     const contents = (
         <>
-            <Avatar person={person} featured={featured} />
-            <span className="org-chart__identity">
-                <span className="org-chart__name">{person ? displayName(person.name) : labels.not_assigned}</span>
-                {role && <span className="org-chart__role">{role}</span>}
-                {details && <span className="org-chart__person-details">{details}</span>}
-            </span>
+            <Photo person={person} />
+            <span className="org-node__name">{person ? displayName(person.name) : labels.not_assigned}</span>
+            {role && <span className="org-node__role">{role}</span>}
+            {person && (
+                <span className="org-node__facts">
+                    {person.shortCode && <span className="org-node__code">{person.shortCode}</span>}
+                    <span>{person.grade || labels.ungraded}</span>
+                </span>
+            )}
         </>
     );
 
@@ -95,7 +89,7 @@ function StaffCard({ selected, labels }) {
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
                     </button>
                     <div className="org-card__top">
-                        <Avatar key={person.id} person={person} featured className="org-chart__avatar org-card__photo" />
+                        <Photo key={person.id} person={person} />
                         <div className="org-card__identity">
                             <h2 id="org-card-name">{displayName(person.name)}</h2>
                             {role && <p className="org-card__role">{role}</p>}
@@ -127,35 +121,28 @@ function Track({ track, labels, filtered, onSelect }) {
         }
     }, [filtered, track.matches]);
 
+    const people = track.groups.flatMap((group) => group.people);
+
     return (
         <section className="org-chart__track" aria-labelledby={`${bodyId}-title`}>
-            <div className="org-chart__track-heading">
-                <h2 id={`${bodyId}-title`}>{labels[track.id]}</h2>
-                <button
-                    className="org-chart__track-toggle"
-                    type="button"
-                    aria-controls={bodyId}
-                    aria-expanded={expanded}
-                    onClick={() => setExpanded(!expanded)}
-                >
-                    {labels.staff.replace(':count', filtered ? `${track.matches}/${track.total}` : track.total)}
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            <h2 id={`${bodyId}-title`}>
+                <button className="org-chart__track-label" type="button" aria-controls={bodyId} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                    <span>{labels[track.id]}</span>
+                    <span className="org-chart__track-count">{labels.staff.replace(':count', filtered ? `${track.matches}/${track.total}` : track.total)}</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
+            </h2>
+            <div className="org-chart__lead">
+                <PersonCard person={track.lead} labels={labels} level="lead" role={labels.lead} onSelect={onSelect} filtered={filtered} />
             </div>
-            <div className="org-chart__track-lead">
-                <PersonCard person={track.lead} labels={labels} role={labels.lead} onSelect={onSelect} featured filtered={filtered} />
-            </div>
-            <div id={bodyId} hidden={!expanded}>
-                {track.groups.length ? track.groups.map((group) => (
-                    <section className="org-chart__grade-group" key={group.grade}>
-                        <h3>{group.grade === 'ungraded' ? labels.ungraded : group.grade}</h3>
-                        <ul className="org-chart__people">
-                            {group.people.map((person) => (
-                                <li key={person.id}><PersonCard person={person} labels={labels} groupGrade={group.grade} onSelect={onSelect} /></li>
-                            ))}
-                        </ul>
-                    </section>
-                )) : <p className="org-chart__empty">{filtered && track.total ? labels.no_match : labels.no_staff}</p>}
+            <div id={bodyId} className="org-chart__staff" hidden={!expanded}>
+                {people.length ? (
+                    <ul className="org-chart__people" style={{ '--count': people.length }}>
+                        {people.map((person) => (
+                            <li key={person.id}><PersonCard person={person} labels={labels} level="staff" onSelect={onSelect} /></li>
+                        ))}
+                    </ul>
+                ) : <p className="org-chart__empty">{filtered && track.total ? labels.no_match : labels.no_staff}</p>}
             </div>
         </section>
     );
@@ -234,7 +221,7 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
 
             <div className="org-chart__tree" aria-busy={status === 'loading'}>
                 <section className="org-chart__head" aria-label={labels.head}>
-                    <PersonCard person={chart.head} labels={labels} role={labels.head} onSelect={select} featured filtered={chart.filtered} />
+                    <PersonCard person={chart.head} labels={labels} level="head" role={labels.head} onSelect={select} filtered={chart.filtered} />
                 </section>
                 <div className="org-chart__tracks">
                     {chart.tracks.map((track) => <Track track={track} labels={labels} filtered={chart.filtered} onSelect={select} key={track.id} />)}

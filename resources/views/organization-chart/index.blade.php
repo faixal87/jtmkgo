@@ -9,7 +9,7 @@
     <div class="org-canvas py-8">
         <div
             id="organization-chart"
-            class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+            class="px-4 sm:px-6 lg:px-8"
             data-chart="{{ json_encode($chart, JSON_THROW_ON_ERROR) }}"
             data-labels="{{ json_encode(__('organization-chart'), JSON_THROW_ON_ERROR) }}"
             data-endpoint="{{ route('organization-chart.index') }}"

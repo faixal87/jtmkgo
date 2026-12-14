@@ -60,7 +60,9 @@ class OrganizationChartController extends Controller
                 'matches' => ($search === '' || str_contains($searchableName, $search))
                     && ($selectedGrade === '' || ($gradeGroup ?: 'ungraded') === $selectedGrade),
             ];
-        })->sort(fn (array $left, array $right) => ($right['gradeRank'] <=> $left['gradeRank']) ?: strnatcasecmp($left['name'], $right['name']));
+        })->sort(fn (array $left, array $right) => ($right['gradeRank'] <=> $left['gradeRank'])
+            ?: strcmp($left['grade'], $right['grade'])
+            ?: strnatcasecmp($left['name'], $right['name']));
 
         $chart = [
             'head' => $people->firstWhere('placement', 'head'),

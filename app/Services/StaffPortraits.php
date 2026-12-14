@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\Storage;
 class StaffPortraits
 {
     /**
+     * Background-free copies of portraits, made by scripts/organization-chart-cutouts.py. Each is named after the photo
+     * it came from, so replacing a photo falls back to the new original instead of showing an outdated cutout.
+     */
+    private const CUTOUT_DIRECTORY = 'organization-chart';
+
+    /**
      * @param  Collection<int, User>  $staff
      * @return Collection<int, string>
      */
@@ -27,10 +33,16 @@ class StaffPortraits
     public function chartUrls(Collection $staff): Collection
     {
         $officialPhotos = $this->officialPhotos($staff);
+        $cutouts = array_flip(Storage::disk('public')->files(self::CUTOUT_DIRECTORY));
 
-        return $staff->mapWithKeys(function (User $person) use ($officialPhotos): array {
+        return $staff->mapWithKeys(function (User $person) use ($officialPhotos, $cutouts): array {
             $official = $officialPhotos->get($person->id);
-            $urls = [$official?->thumbnailUrl(), $official?->photoUrl()];
+            $cutout = self::CUTOUT_DIRECTORY.'/'.pathinfo((string) ($official?->photo_path ?: $person->profile_photo), PATHINFO_FILENAME).'.webp';
+            $urls = [
+                isset($cutouts[$cutout]) ? Storage::url($cutout) : null,
+                $official?->thumbnailUrl(),
+                $official?->photoUrl(),
+            ];
 
             if ($person->profile_photo) {
                 $urls[] = Storage::url($person->profile_photo);
