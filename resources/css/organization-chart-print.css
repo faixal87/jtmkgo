@@ -4,6 +4,10 @@
 .org-print-options__color { display: flex; gap: .35rem; }
 .org-print-options input[type='color'] { width: 2.5rem; height: 2.5rem; border: 1px solid var(--color-border); padding: .2rem; background: var(--color-surface); border-radius: .4rem; }
 .org-print-options input[type='text'] { width: 6rem; min-width: 0; }
+.org-print-options label > input[type='text'] { width: 11rem; }
+.org-paper__header .org-paper__session { margin-top: 5px; font-size: 11px; line-height: 1.35; letter-spacing: .02em; color: #334155; text-transform: none; overflow-wrap: anywhere; }
+.org-export-frame > .org-paper__session { margin: -1rem 0 2rem; text-align: center; font-size: 18px; }
+.org-export-frame[data-print-font] .org-node { font-family: inherit !important; }
 .org-print-options__presets { display: flex; flex-wrap: wrap; gap: .35rem; padding-block: .25rem; }
 .org-print-options__presets button { width: 1.75rem; height: 1.75rem; border: 1px solid var(--color-border); border-radius: .35rem; }
 .org-print-options__presets button[aria-pressed='true'] { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }

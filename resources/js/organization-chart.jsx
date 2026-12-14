@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../css/organization-chart.css';
 import { ChartEditor } from './organization-chart-editor';
-import { appearanceStyle, ChartAppearanceEditor } from './organization-chart-appearance';
-import { PaperChart, PaperPreview, PrintOptions, paperDimensions, readPrintOptions } from './organization-chart-print';
+import { appearanceStyle, ChartAppearanceEditor, fontFamilies } from './organization-chart-appearance';
+import { PaperChart, PaperPreview, PrintOptions, PrintHeadingDetails, paperDimensions, readPrintOptions } from './organization-chart-print';
 import '../css/organization-chart-print.css';
 
 function Photo({ person }) {
@@ -181,7 +181,7 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
     const [printOptions, setPrintOptions] = useState(readPrintOptions);
     const paperMode = printOptions.mode !== 'detailed';
     const page = paperDimensions(printOptions.size, printOptions.orientation);
-    const paperProps = { chart: baseChart, labels, mode: printOptions.mode, size: printOptions.size, orientation: printOptions.orientation, background: printOptions.background };
+    const paperProps = { chart: baseChart, labels, ...printOptions };
     const exportTree = useRef(null);
     const select = (person, trigger) => { if (busy) return; setErrors({}); editing ? setEditPerson(person) : setSelected({ person, trigger }); };
     const query = search.trim();
@@ -343,8 +343,8 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
             <StaffCard selected={selected} labels={labels} />
             {editing && editPerson && <ChartEditor person={editPerson} chart={baseChart} labels={labels} busy={busy} errors={errors} onSave={save} onClose={() => setEditPerson(null)} />}
             {editing && appearanceOpen && <ChartAppearanceEditor chart={baseChart} labels={labels} busy={busy} errors={errors} onSave={(data) => save(null, data, true, baseChart.appearanceUrl)} onClose={() => setAppearanceOpen(false)} />}
-            <div className={`org-export-frame${paperMode ? ' org-export-frame--paper' : ''}`} style={paperMode ? { width: page.width, backgroundColor: printOptions.background } : undefined} ref={exportTree} aria-hidden="true" inert>
-                {paperMode ? <PaperChart {...paperProps} /> : <><h1>{labels.title}</h1>
+            <div className={`org-export-frame${paperMode ? ' org-export-frame--paper' : ''}`} style={{ ...(paperMode ? { width: page.width, backgroundColor: printOptions.background } : {}), fontFamily: fontFamilies[printOptions.fontFamily] }} data-print-font={printOptions.fontFamily} ref={exportTree} aria-hidden="true" inert>
+                {paperMode ? <PaperChart {...paperProps} /> : <><h1>{labels.print_title}</h1><PrintHeadingDetails options={printOptions} labels={labels} />
                 <div className="org-chart org-chart--export"><div className="org-chart__tree"><section className="org-chart__head"><PersonCard person={baseChart.head} labels={labels} level="head" role={labels.head} onSelect={() => {}} /></section><div className="org-chart__tracks">{baseChart.tracks.map((track) => <Track key={track.id} track={track} labels={labels} onSelect={() => {}} exportMode />)}</div></div></div>
                 </>}
             </div>

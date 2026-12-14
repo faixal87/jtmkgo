@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendOrganizationChartAnnouncementEmail;
+use App\Mail\AnnouncementMail;
+use App\Models\EmailLog;
 use App\Models\FeaturePermission;
 use App\Models\Module;
 use App\Models\ModuleAdmin;
@@ -11,12 +14,16 @@ use App\Modules\PhotoRepository\Models\MediaCategory;
 use App\Modules\PhotoRepository\Models\MediaPhoto;
 use App\Modules\PhotoRepository\Models\MediaProfile;
 use App\Services\OrganizationChartCustomization;
+use App\Support\AnnouncementTemplates;
+use App\Support\MailSettings;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class OrganizationChartTest extends TestCase
@@ -54,6 +61,7 @@ class OrganizationChartTest extends TestCase
             '2026_05_17_090000_add_language_preference_to_users_table.php',
             '2026_05_25_130000_add_audit_requirement_link_and_feature_permissions.php',
             '2026_06_10_090000_add_action_fields_to_notifications_table.php',
+            '2026_07_11_090000_create_email_logs_table.php',
             '2026_12_14_000000_create_organization_chart_assignments_table.php',
         ];
         $this->artisan('migrate:fresh', ['--path' => array_map(fn ($file) => database_path('migrations/'.$file), $files), '--realpath' => true]);
@@ -397,5 +405,71 @@ class OrganizationChartTest extends TestCase
             $this->assertSame($grades[$person['grade']], $person['chartPosition']);
             $this->assertDatabaseHas('users', ['id' => $person['id'], 'position' => 'Original position']);
         }
+    }
+
+    public function test_announcement_email_embeds_the_chart_and_attaches_the_pdf(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('chart.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII='));
+        Storage::disk('local')->put('chart.pdf', '%PDF-1.4 test attachment');
+        $template = AnnouncementTemplates::organizationChartUpdate();
+        $sent = Mail::mailer('array')->to('preview@example.test')->send(new AnnouncementMail(
+            $template['subject'], AnnouncementTemplates::personalize($template['html'], 'Test Staff'),
+            inlineImages: ['orgchart_cid' => Storage::disk('local')->path('chart.png')],
+            fileAttachments: [['path' => Storage::disk('local')->path('chart.pdf'), 'name' => 'Carta-Organisasi-JTMK-Simple.pdf', 'mime' => 'application/pdf']],
+        ));
+        $email = $sent->getOriginalMessage();
+        $this->assertStringContainsString('src="cid:', $email->getHtmlBody());
+        $this->assertStringNotContainsString('{orgchart_cid}', $email->getHtmlBody());
+        $this->assertStringContainsString('Test Staff', $email->getHtmlBody());
+        $this->assertCount(2, $email->getAttachments());
+        $this->assertTrue(collect($email->getAttachments())->contains(fn ($part) => $part->getFilename() === 'Carta-Organisasi-JTMK-Simple.pdf' && $part->getMediaSubtype() === 'pdf'));
+    }
+
+    public function test_unapproved_announcements_do_not_send(): void
+    {
+        Mail::fake();
+        $recipient = User::factory()->create(['account_status' => 'approved']);
+        $log = EmailLog::create(['user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'subject' => 'Review', 'status' => EmailLog::STATUS_QUEUED]);
+        Setting::create(['setting_key' => 'orgchart_campaign_test', 'setting_value' => json_encode(['approved' => false])]);
+        try {
+            (new SendOrganizationChartAnnouncementEmail('orgchart_campaign_test', $recipient->id, $log->id))->handle(app(MailSettings::class));
+            $this->fail('An unapproved announcement must not send.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('awaiting review', $exception->getMessage());
+        }
+        Mail::assertNothingSent();
+        $this->assertSame(EmailLog::STATUS_FAILED, $log->fresh()->status);
+    }
+
+    public function test_reviewed_announcements_are_idempotent_and_reject_changed_attachments(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        $recipient = User::factory()->create(['account_status' => 'approved']);
+        $campaign = ['approved' => true, 'subject' => 'Reviewed org chart', 'recipient_ids' => [$recipient->id], 'files' => []];
+        foreach (['html' => '<p>Hello {name}</p><img src="{orgchart_cid}">', 'image' => 'image', 'pdf' => '%PDF-1.4'] as $kind => $contents) {
+            Storage::disk('local')->put('campaign/'.$kind, $contents);
+            $campaign['files'][$kind] = ['path' => 'campaign/'.$kind, 'sha256' => hash('sha256', $contents)];
+        }
+        Setting::create(['setting_key' => 'orgchart_campaign_test', 'setting_value' => json_encode($campaign)]);
+        $log = EmailLog::create(['user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'subject' => $campaign['subject'], 'status' => EmailLog::STATUS_QUEUED]);
+        $settings = \Mockery::mock(MailSettings::class);
+        $settings->shouldReceive('applyToRuntimeConfig')->once();
+        $job = new SendOrganizationChartAnnouncementEmail('orgchart_campaign_test', $recipient->id, $log->id);
+        $job->handle($settings);
+        $job->handle($settings);
+        Mail::assertSent(AnnouncementMail::class, 1);
+        $this->assertSame(EmailLog::STATUS_SENT, $log->fresh()->status);
+        Storage::disk('local')->put('campaign/image', 'changed image');
+        $second = EmailLog::create(['user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'subject' => $campaign['subject'], 'status' => EmailLog::STATUS_QUEUED]);
+        try {
+            (new SendOrganizationChartAnnouncementEmail('orgchart_campaign_test', $recipient->id, $second->id))->handle($settings);
+            $this->fail('Changed review attachments must not send.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('has changed', $exception->getMessage());
+        }
+        Mail::assertSent(AnnouncementMail::class, 1);
+        $this->assertSame(EmailLog::STATUS_FAILED, $second->fresh()->status);
     }
 }

@@ -179,6 +179,36 @@ class AnnouncementTemplates
         return null;
     }
 
+    public static function organizationChartUpdate(): array
+    {
+        return [
+            'key' => 'organization_chart_update',
+            'label' => 'Kemas Kini Carta Organisasi JTMK',
+            'subject' => 'Carta Organisasi JTMK Baharu: Kenali Track dan Shortcode Anda | JTMK Go!',
+            'html' => self::shell(
+                badge: 'Kemas Kini JTMK Go!',
+                heading: 'Kenali Carta Organisasi JTMK yang baharu',
+                body: <<<'HTML'
+                    <p style="margin:0 0 14px;font-size:15px;line-height:1.7;color:#5C4B50;">Assalamualaikum dan salam sejahtera {name},</p>
+                    <p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#5C4B50;">Carta Organisasi JTMK kini tersedia dalam <strong>Sistem JTMK Go!</strong> untuk memudahkan warga jabatan mengenali susunan staf, melihat foto rakan sekerja dan menyemak track masing-masing.</p>
+                    <h2 style="margin:20px 0 10px;font-size:17px;color:#701A33;">Apa yang boleh anda lakukan?</h2>
+                    <ul style="margin:0 0 20px;padding-left:22px;font-size:14px;line-height:1.8;color:#5C4B50;">
+                        <li><strong>Cari nama atau shortcode</strong> pada carta, contohnya <strong>FAI</strong>, untuk mencari staf dengan cepat.</li>
+                        <li><strong>Semak track anda</strong>: Software Application Development atau Web Design.</li>
+                        <li><strong>Klik kad staf</strong> untuk melihat foto, gred, jawatan dan maklumat hubungan, kemudian buka <strong>Staff Directory</strong> untuk profil penuh.</li>
+                        <li>Pilih paparan <strong>Simple</strong> atau <strong>Kompak</strong>, cetak pada A4/A3, atau muat turun <strong>PDF dan PNG</strong> dengan pilihan sesi, semester, tahun dan font.</li>
+                    </ul>
+                    <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:#5C4B50;">Berikut ialah paparan terperinci carta organisasi semasa. Klik gambar atau butang di bawah untuk membuka carta dalam sistem.</p>
+                    <a href="https://go.jtmkpolimas.com/staff-directory/organization-chart" style="display:block;text-decoration:none;"><img src="{orgchart_cid}" alt="Carta Organisasi JTMK — paparan terperinci" width="580" style="display:block;width:100%;max-width:580px;height:auto;border:1px solid #EADCE1;border-radius:10px;"></a>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;background:#F9EDF1;border:1px solid #EADCE1;border-radius:10px;"><tr><td style="padding:16px;font-size:14px;line-height:1.7;color:#5C4B50;"><strong style="color:#701A33;">Lampiran PDF</strong><br>Carta Organisasi JTMK — Paparan Simple (A3, landskap).<br>Buka fail <strong>Carta-Organisasi-JTMK-Simple.pdf</strong> yang dilampirkan bersama e-mel ini untuk rujukan atau cetakan.</td></tr></table>
+                    <p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#5C4B50;">Jom log masuk, lihat gambar anda, cuba carian shortcode dan semak maklumat dalam Staff Directory. Anda juga boleh mengemas kini maklumat profil melalui menu <strong>Profile</strong>. Jika maklumat atau kedudukan track perlu dibetulkan, maklumkan kepada pentadbir JTMK.</p>
+                    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 14px;"><tr><td style="border-radius:8px;background:#701A33;"><a href="https://go.jtmkpolimas.com/staff-directory/organization-chart" style="display:inline-block;padding:14px 22px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;">Log masuk &amp; lihat carta organisasi</a></td></tr></table>
+                    <p style="margin:0;font-size:13px;line-height:1.7;color:#96707D;"><a href="https://go.jtmkpolimas.com/staff-directory" style="color:#701A33;">Buka Staff Directory</a> &nbsp;·&nbsp; <a href="https://go.jtmkpolimas.com/profile" style="color:#701A33;">Kemas kini profil</a><br>Terima kasih atas kerjasama semua warga JTMK.</p>
+                    HTML,
+            ),
+        ];
+    }
+
     public static function personalize(string $text, string $recipientName): string
     {
         return str_replace('{name}', $recipientName, $text);

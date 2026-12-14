@@ -8,5 +8,9 @@
             .'<img src="'.$message->embed($embedPhotoPath).'" alt="" width="140" style="display:block;width:140px;height:140px;object-fit:cover;border-radius:70px;border:4px solid #F9EDF1;">'
             .'</td></tr></table>';
     }
+    $inlineReplacements = [];
+    foreach ($inlineImages as $token => $imagePath) {
+        $inlineReplacements['{'.$token.'}'] = $message->embed($imagePath);
+    }
 @endphp
-{!! str_replace('{photo}', $photoTag, $htmlBody) !!}
+{!! strtr(str_replace('{photo}', $photoTag, $htmlBody), $inlineReplacements) !!}

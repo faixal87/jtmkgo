@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { fontFamilies } from './organization-chart-appearance';
 
 export function paperDimensions(size, orientation) {
     const [short, long] = size === 'A3' ? [297, 420] : [210, 297];
@@ -7,7 +8,7 @@ export function paperDimensions(size, orientation) {
 }
 
 export function readPrintOptions() {
-    const defaults = { mode: 'detailed', size: 'A4', orientation: 'landscape', background: '#ffffff' };
+    const defaults = { mode: 'detailed', size: 'A4', orientation: 'landscape', background: '#ffffff', fontFamily: 'arial', session: '', semester: '', year: '' };
     try {
         const saved = JSON.parse(localStorage.getItem('jtmk-chart-print') || '{}');
         return {
@@ -15,6 +16,10 @@ export function readPrintOptions() {
             size: ['A4', 'A3'].includes(saved.size) ? saved.size : defaults.size,
             orientation: ['portrait', 'landscape'].includes(saved.orientation) ? saved.orientation : defaults.orientation,
             background: /^#[\da-f]{6}$/i.test(saved.background || '') ? saved.background : defaults.background,
+            fontFamily: Object.hasOwn(fontFamilies, saved.fontFamily) ? saved.fontFamily : defaults.fontFamily,
+            session: typeof saved.session === 'string' ? saved.session.slice(0, 40) : '',
+            semester: typeof saved.semester === 'string' ? saved.semester.slice(0, 30) : '',
+            year: typeof saved.year === 'string' ? saved.year.slice(0, 20) : '',
         };
     } catch { return defaults; }
 }
@@ -24,6 +29,8 @@ export function PrintOptions({ options, onChange, labels, disabled }) {
     useLayoutEffect(() => setHex(options.background), [options.background]);
     return <div className="org-print-options">
         <label><span>{labels.view_mode}</span><select className="org-chart__field" aria-label={labels.view_mode} disabled={disabled} value={options.mode} onChange={(event) => onChange({ mode: event.target.value })}>{['detailed', 'simple', 'compact'].map((value) => <option value={value} key={value}>{labels[`view_${value}`]}</option>)}</select></label>
+        <label><span>{labels.print_font}</span><select className="org-chart__field" aria-label={labels.print_font} disabled={disabled} value={options.fontFamily} onChange={(event) => onChange({ fontFamily: event.target.value })}>{Object.keys(fontFamilies).map((key) => <option value={key} key={key}>{({ inter: 'Inter', arial: 'Arial', georgia: 'Georgia', times: 'Times New Roman', verdana: 'Verdana', system: labels.system_font })[key]}</option>)}</select></label>
+        {['session', 'semester', 'year'].map((key) => <label key={key}><span>{labels[`print_${key}`]}</span><input className="org-chart__field" aria-label={labels[`print_${key}`]} type="text" disabled={disabled} value={options[key]} maxLength={{ session: 40, semester: 30, year: 20 }[key]} placeholder={labels[`print_${key}_placeholder`]} onChange={(event) => onChange({ [key]: event.target.value })} /></label>)}
         {options.mode !== 'detailed' && <>
             <label><span>{labels.paper_size}</span><select className="org-chart__field" aria-label={labels.paper_size} disabled={disabled} value={options.size} onChange={(event) => onChange({ size: event.target.value })}>{['A4', 'A3'].map((value) => <option value={value} key={value}>{value}</option>)}</select></label>
             <label><span>{labels.paper_orientation}</span><select className="org-chart__field" aria-label={labels.paper_orientation} disabled={disabled} value={options.orientation} onChange={(event) => onChange({ orientation: event.target.value })}>{['landscape', 'portrait'].map((value) => <option value={value} key={value}>{labels[value]}</option>)}</select></label>
@@ -32,6 +39,11 @@ export function PrintOptions({ options, onChange, labels, disabled }) {
             <p className="org-print-options__hint">{labels.paper_hint}</p>
         </>}
     </div>;
+}
+
+export function PrintHeadingDetails({ options, labels }) {
+    const parts = ['session', 'semester', 'year'].filter((key) => options[key]?.trim()).map((key) => `${labels[`print_${key}`]} ${options[key].trim()}`);
+    return parts.length ? <p className="org-paper__session">{parts.join(' · ')}</p> : null;
 }
 
 function PaperPhoto({ person }) {
@@ -51,7 +63,7 @@ function PaperPerson({ person, mode, level = 'staff', labels }) {
     </article>;
 }
 
-export function PaperChart({ chart, labels, mode, size, orientation, background }) {
+export function PaperChart({ chart, labels, mode, size, orientation, background, fontFamily = 'arial', session = '', semester = '', year = '' }) {
     const content = useRef(null);
     const [scale, setScale] = useState(1);
     const page = paperDimensions(size, orientation);
@@ -67,14 +79,14 @@ export function PaperChart({ chart, labels, mode, size, orientation, background 
         fit();
         const observer = new ResizeObserver(fit); observer.observe(node);
         return () => observer.disconnect();
-    }, [chart, mode, size, orientation]);
+    }, [chart, mode, size, orientation, fontFamily, session, semester, year]);
 
     return <div className={`org-paper org-paper--${mode} org-paper--${size.toLowerCase()}`} data-paper-size={size} data-orientation={orientation} data-fit-scale={scale}
-        style={{ width: page.width, height: page.height, padding, backgroundColor: background, '--paper-columns': columns }}>
+        style={{ width: page.width, height: page.height, padding, backgroundColor: background, fontFamily: fontFamilies[fontFamily], '--paper-columns': columns }}>
         <div className="org-paper__content" ref={content} style={{ transform: `translateX(${(page.width - padding * 2) * (1 - scale) / 2}px) scale(${scale})` }}>
             <header className="org-paper__header">
                 <img src={chart.branding?.polimasUrl || '/images/organization-chart/polimas.png'} alt="POLIMAS" />
-                <div><p>{labels.print_institution}</p><h1>{labels.print_title}</h1><h2>{labels.print_department}</h2></div>
+                <div><p>{labels.print_institution}</p><h1>{labels.print_title}</h1><h2>{labels.print_department}</h2><PrintHeadingDetails options={{ session, semester, year }} labels={labels} /></div>
                 <img src={chart.branding?.polyccUrl || '/images/organization-chart/polycc.png'} alt="PolyCC" />
             </header>
             <div className="org-paper__head"><PaperPerson person={chart.head} mode={mode} level="head" labels={labels} /></div>
