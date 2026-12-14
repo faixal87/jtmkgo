@@ -46,7 +46,7 @@ function PaperPerson({ person, mode, level = 'staff', labels }) {
     return <article className={`org-paper-person org-paper-person--${level}`} data-person-id={person?.id}>
         {person ? <>
             {mode === 'simple' && <PaperPhoto person={person} />}
-            <div className="org-paper-person__text"><p className="org-paper-person__name">{person.name} <span className="org-paper-person__grade">({person.grade || labels.ungraded})</span></p><p className="org-paper-person__position">{person.chartPosition || person.position || labels.print_lecturer}</p></div>
+            <div className="org-paper-person__text"><p className="org-paper-person__name">{person.name} <span className="org-paper-person__grade">{person.grade || labels.ungraded}</span></p><p className="org-paper-person__position">{person.chartPosition || person.position || labels.print_lecturer}</p></div>
         </> : <p>{labels.not_assigned}</p>}
     </article>;
 }
