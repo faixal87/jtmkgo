@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AppearanceControls, AppearancePreview, appearanceFields } from './organization-chart-appearance';
 
 export const placements = ['head', 'sad-lead', 'web-lead', 'sad-staff', 'web-staff'];
 
@@ -15,6 +16,7 @@ export function ChartEditor({ person, chart, labels, busy, errors, onSave, onClo
     const [file, setFile] = useState(null);
     const [preview, setPreview] = useState(null);
     const [removeBackground, setRemoveBackground] = useState(false);
+    const [inheritAppearance, setInheritAppearance] = useState(false);
 
     useEffect(() => {
         const element = dialog.current;
@@ -28,10 +30,12 @@ export function ChartEditor({ person, chart, labels, busy, errors, onSave, onClo
             position: person.position ?? '', grade: person.grade ?? '', staff_short_code: person.shortCode ?? '',
             placement: person.placement ?? 'sad-staff', cardStyle: person.appearance?.cardStyle ?? 'classic',
             backgroundColor: person.appearance?.backgroundColor ?? '',
+            cardColor: person.appearance?.cardColor ?? '', fontFamily: person.appearance?.fontFamily ?? '', fontSize: person.appearance?.fontSize ?? '',
             before_id: 'unchanged',
         });
         setFile(null);
         setRemoveBackground(false);
+        setInheritAppearance(false);
     }, [person]);
 
     useEffect(() => {
@@ -51,6 +55,10 @@ export function ChartEditor({ person, chart, labels, busy, errors, onSave, onClo
         event.preventDefault();
         const data = new FormData();
         Object.entries(form).forEach(([key, value]) => data.set(key, value));
+        appearanceFields.forEach((key) => {
+            if (inheritAppearance || String(form[key] ?? '') === String(person.appearance?.[key] ?? '')) data.delete(key);
+        });
+        if (inheritAppearance) data.set('reset_appearance', '1');
         // Profile/style edits alone must preserve the person's current place in the row.
         if (form.placement === person.placement && form.before_id === 'unchanged') data.delete('placement');
         if (form.before_id === 'unchanged' || !form.before_id) data.delete('before_id');
@@ -89,14 +97,17 @@ export function ChartEditor({ person, chart, labels, busy, errors, onSave, onClo
                         {chart.tracks.flatMap((track) => track.groups.flatMap((group) => group.people)).filter((entry) => entry.placement === form.placement && entry.id !== person.id).map((entry) => <option key={entry.id} value={entry.id}>{labels.before_staff.replace(':name', entry.name)}</option>)}
                     </select></label>}
                     <h3>{labels.appearance}</h3>
+                    <label className="org-inherit-toggle"><input type="checkbox" checked={inheritAppearance} onChange={(event) => setInheritAppearance(event.target.checked)} /><span>{labels.use_shared_style}</span></label>
+                    <fieldset disabled={inheritAppearance}>
                     <div className="org-editor__styles" role="group" aria-label={labels.card_style}>
                         {['classic', 'lower-third', 'minimal'].map((style) => <button type="button" key={style} aria-pressed={form.cardStyle === style} onClick={() => change('cardStyle', style)}>
                             <span className={`org-style-sample org-style-sample--${style}`} aria-hidden="true"><i /><b /><em /></span>
                             {labels[style]}
                         </button>)}
                     </div>
-                    <label className="org-editor__field"><span>{labels.photo_background}</span><input type="color" value={form.backgroundColor || '#f9a825'} onChange={(event) => change('backgroundColor', event.target.value)} /></label>
-                    <button type="button" className="org-chart__text-button" onClick={() => change('backgroundColor', '')}>{labels.theme_color}</button>
+                    <AppearanceControls values={form} onChange={change} labels={labels} fields={['backgroundColor', 'cardColor', 'fontFamily', 'fontSize']} />
+                    </fieldset>
+                    <AppearancePreview appearance={{ ...person.inheritedAppearance, ...(inheritAppearance ? {} : Object.fromEntries(Object.entries(form).filter(([, value]) => value !== ''))), backgroundUrl: preview || (!removeBackground ? person.appearance?.backgroundUrl : null) }} person={{ ...person, name: form.name, grade: form.grade, shortCode: form.staff_short_code }} labels={labels} />
                     <label className="org-editor__field"><span>{labels.background_image}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setRemoveBackground(false); }} /><small>{labels.background_limit}</small></label>
                     {(preview || (!removeBackground && person.appearance?.backgroundUrl)) && <img className="org-editor__preview" src={preview || person.appearance.backgroundUrl} alt={labels.background_image} />}
                     {(file || person.appearance?.backgroundUrl) && <button type="button" className="org-chart__text-button" onClick={() => { setFile(null); setRemoveBackground(true); }}>{labels.remove_background}</button>}

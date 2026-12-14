@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../css/organization-chart.css';
 import { ChartEditor } from './organization-chart-editor';
+import { appearanceStyle, ChartAppearanceEditor } from './organization-chart-appearance';
 
 function Photo({ person }) {
     const [brokenPhotos, setBrokenPhotos] = useState([]);
@@ -46,7 +47,7 @@ function PersonCard({ person, labels, level, role, onSelect, filtered = false, e
     );
 
     return person ? (
-        <button type="button" className={className} aria-haspopup={editing ? undefined : 'dialog'}
+        <button type="button" className={className} style={appearanceStyle(person.appearance)} aria-haspopup={editing ? undefined : 'dialog'}
             draggable={editing} onDragStart={(event) => { event.dataTransfer.setData('application/x-jtmk-staff', String(person.id)); event.dataTransfer.effectAllowed = 'move'; }}
             onDragOver={(event) => { if (editing && event.dataTransfer.types.includes('application/x-jtmk-staff')) event.preventDefault(); }}
             onDrop={(event) => { if (!editing) return; event.preventDefault(); event.stopPropagation(); const id = Number(event.dataTransfer.getData('application/x-jtmk-staff')); if (id && id !== person.id) onMove(id, person.placement, level === 'staff' ? person.id : null); }}
@@ -169,6 +170,7 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
     const [selected, setSelected] = useState(null);
     const [editing, setEditing] = useState(false);
     const [editPerson, setEditPerson] = useState(null);
+    const [appearanceOpen, setAppearanceOpen] = useState(false);
     const [addId, setAddId] = useState('');
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState({});
@@ -221,12 +223,12 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
         };
     }, [endpoint, filtersActive, grade, baseChart, query, retry]);
 
-    const save = async (id, data, closeEditor = true) => {
+    const save = async (id, data, closeEditor = true, url = baseChart.updateUrl.replace('__USER__', id)) => {
         if (busy) return;
         setBusy(true); setErrors({}); setNotice('');
         data.set('revision', baseChart.revision);
         try {
-            const response = await fetch(baseChart.updateUrl.replace('__USER__', id), { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data });
+            const response = await fetch(url, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }, body: data });
             const result = await response.json();
             if (!response.ok) {
                 setErrors(result.errors || { form: [result.message || labels.save_error] });
@@ -237,8 +239,8 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
             if (!fresh.ok) throw new Error(labels.refresh_error);
             const next = await fresh.json();
             setBaseChart(next); setChart(next); setSearch(''); setGrade('');
-            if (closeEditor) setEditPerson(null);
-            if (!next.canCustomize) { setEditing(false); setEditPerson(null); }
+            if (closeEditor) { setEditPerson(null); setAppearanceOpen(false); }
+            if (!next.canCustomize) { setEditing(false); setEditPerson(null); setAppearanceOpen(false); }
             setNotice(result.message);
         } catch (error) { setErrors({ form: [error.message === labels.refresh_error ? labels.refresh_error : labels.save_error] }); }
         finally { setBusy(false); }
@@ -285,7 +287,8 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
                 {baseChart.canCustomize && <button type="button" className={`org-action ${editing ? 'theme-button-primary' : 'theme-button-secondary'}`} aria-pressed={editing} disabled={busy} onClick={() => { setEditing(!editing); setEditPerson(null); setErrors({}); setSearch(''); setGrade(''); }}>{editing ? labels.done : labels.customize}</button>}
             </div>
             {(notice || exporting) && <p className="org-chart__notice" role="status">{exporting ? labels.exporting : notice}</p>}
-            {!editPerson && Object.keys(errors).length > 0 && <div className="org-editor__errors" role="alert">{Object.values(errors).flat().map((error, index) => <p key={index}>{error}</p>)}</div>}
+            {!editPerson && !appearanceOpen && Object.keys(errors).length > 0 && <div className="org-editor__errors" role="alert">{Object.values(errors).flat().map((error, index) => <p key={index}>{error}</p>)}</div>}
+            {editing && <div className="org-chart__appearance-action"><button type="button" className="org-action theme-button-secondary" disabled={busy} onClick={() => { setErrors({}); setAppearanceOpen(true); }}>{labels.shared_appearance}</button><p>{labels.shared_appearance_hint}</p></div>}
             {editing && <div className="org-chart__customize-bar"><p>{labels.edit_hint}</p><label><span className="org-chart__sr-only">{labels.add_staff}</span><select className="org-chart__field" value={addId} onChange={(event) => setAddId(event.target.value)}><option value="">{labels.choose_staff}</option>{baseChart.available.map((person) => <option value={person.id} key={person.id}>{person.name}</option>)}</select></label><button type="button" className="org-action theme-button-secondary" disabled={!addId || busy} onClick={() => { const person = baseChart.available.find((entry) => entry.id === Number(addId)); if (person) { const data = new FormData(); data.set('placement', 'sad-staff'); save(person.id, data); setAddId(''); } }}>{labels.add_staff}</button></div>}
             <div className="org-chart__filters" role="search">
                 <label className="org-chart__search">
@@ -321,6 +324,7 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
 
             <StaffCard selected={selected} labels={labels} />
             {editing && editPerson && <ChartEditor person={editPerson} chart={baseChart} labels={labels} busy={busy} errors={errors} onSave={save} onClose={() => setEditPerson(null)} />}
+            {editing && appearanceOpen && <ChartAppearanceEditor chart={baseChart} labels={labels} busy={busy} errors={errors} onSave={(data) => save(null, data, true, baseChart.appearanceUrl)} onClose={() => setAppearanceOpen(false)} />}
             <div className="org-export-frame" ref={exportTree} aria-hidden="true" inert>
                 <h1>{labels.title}</h1>
                 <div className="org-chart org-chart--export"><div className="org-chart__tree"><section className="org-chart__head"><PersonCard person={baseChart.head} labels={labels} level="head" role={labels.head} onSelect={() => {}} /></section><div className="org-chart__tracks">{baseChart.tracks.map((track) => <Track key={track.id} track={track} labels={labels} onSelect={() => {}} exportMode />)}</div></div></div>

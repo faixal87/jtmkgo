@@ -282,4 +282,97 @@ class OrganizationChartTest extends TestCase
         $this->postJson(route('organization-chart.update', $target), ['revision' => 1, 'remove_background' => true])->assertOk();
         Storage::disk('public')->assertMissing($path);
     }
+
+    public function test_individual_card_colors_and_typography_are_saved_and_can_inherit_again(): void
+    {
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $person = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH13']);
+        DB::table('organization_chart_assignments')->insert(['user_id' => $person->id, 'placement' => 'sad-staff']);
+        $this->actingAs($admin)->postJson(route('organization-chart.update', $person), [
+            'revision' => 0, 'cardColor' => '#123456', 'fontFamily' => 'georgia', 'fontSize' => '22',
+        ])->assertOk();
+        $appearance = $this->chartAppearance($person);
+        $this->assertSame('#123456', $appearance['cardColor']);
+        $this->assertSame('georgia', $appearance['fontFamily']);
+        $this->assertSame(22, $appearance['fontSize']);
+        $this->postJson(route('organization-chart.update', $person), ['revision' => 1, 'phone' => '0123456789'])->assertOk();
+        $this->assertSame(22, $this->chartAppearance($person)['fontSize']);
+        $this->postJson(route('organization-chart.update', $person), ['revision' => 2, 'reset_appearance' => true])->assertOk();
+        $this->assertNull($this->chartAppearance($person)['fontSize']);
+        $this->assertNull($this->chartAppearance($person)['cardColor']);
+    }
+
+    public function test_shared_background_color_replaces_lower_overrides_without_changing_other_fields(): void
+    {
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $person = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH13', 'name' => 'Existing Name']);
+        DB::table('organization_chart_assignments')->insert(['user_id' => $person->id, 'placement' => 'sad-staff']);
+        Setting::create(['setting_key' => OrganizationChartCustomization::KEY, 'setting_value' => json_encode([
+            'appearance' => ['grades' => ['DH13' => ['backgroundColor' => '#111111', 'fontFamily' => 'verdana']]],
+            'people' => [$person->id => ['backgroundColor' => '#222222', 'cardColor' => '#333333', 'backgroundPath' => 'keep.jpg']],
+        ])]);
+        $this->actingAs($admin)->postJson(route('organization-chart.appearance'), [
+            'revision' => 0, 'scope' => 'all', 'appearance' => ['backgroundColor' => '#aabbcc'],
+        ])->assertOk();
+        $appearance = $this->chartAppearance($person);
+        $this->assertSame('#aabbcc', $appearance['backgroundColor']);
+        $this->assertSame('#333333', $appearance['cardColor']);
+        $this->assertSame('verdana', $appearance['fontFamily']);
+        $this->assertSame(Storage::url('keep.jpg'), $appearance['backgroundUrl']);
+        $this->assertSame('Existing Name', $person->fresh()->name);
+        $this->postJson(route('organization-chart.appearance'), ['revision' => 0, 'scope' => 'all', 'appearance' => ['backgroundColor' => '#000000']])->assertStatus(409);
+        $this->assertSame('#aabbcc', $this->chartAppearance($person)['backgroundColor']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'organization_chart.appearance_updated']);
+    }
+
+    public function test_grade_styles_follow_current_grades_and_individual_overrides_can_be_cleared(): void
+    {
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $a = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH13(M)']);
+        $b = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH10']);
+        foreach ([$a, $b] as $person) {
+            DB::table('organization_chart_assignments')->insert(['user_id' => $person->id, 'placement' => 'web-staff']);
+        }
+        $this->actingAs($admin)->postJson(route('organization-chart.appearance'), [
+            'revision' => 0, 'scope' => 'grade', 'grade_group' => 'DH13', 'appearance' => ['backgroundColor' => '#778899', 'fontSize' => 18],
+        ])->assertOk();
+        $this->assertSame('#778899', $this->chartAppearance($a)['backgroundColor']);
+        $this->assertNull($this->chartAppearance($b)['backgroundColor']);
+        $b->update(['grade' => 'DH13']);
+        $this->assertSame(18, $this->chartAppearance($b)['fontSize']);
+        $new = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH13']);
+        DB::table('organization_chart_assignments')->insert(['user_id' => $new->id, 'placement' => 'web-staff']);
+        $this->assertSame('#778899', $this->chartAppearance($new)['backgroundColor']);
+        $this->postJson(route('organization-chart.appearance'), [
+            'revision' => 1, 'scope' => 'individual', 'user_id' => $a->id, 'appearance' => ['backgroundColor' => '#aabbcc'],
+        ])->assertOk();
+        $this->assertSame('#aabbcc', $this->chartAppearance($a)['backgroundColor']);
+        $this->assertSame('#778899', $this->chartAppearance($b)['backgroundColor']);
+        $this->postJson(route('organization-chart.update', $a), ['revision' => 2, 'reset_appearance' => true])->assertOk();
+        $this->assertSame('#778899', $this->chartAppearance($a)['backgroundColor']);
+    }
+
+    public function test_shared_appearance_requires_admin_access_and_rejects_invalid_style_values(): void
+    {
+        $user = User::factory()->create(['account_status' => 'approved']);
+        $payload = ['revision' => 0, 'scope' => 'all', 'appearance' => ['backgroundColor' => '#123456']];
+        $this->actingAs($user)->postJson(route('organization-chart.appearance'), $payload)->assertForbidden();
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $this->actingAs($admin);
+        foreach ([['fontSize' => 100], ['fontFamily' => 'url(evil)'], ['cardColor' => 'red;display:none'], ['unknown' => true]] as $invalid) {
+            $this->postJson(route('organization-chart.appearance'), [...$payload, 'appearance' => $invalid])->assertUnprocessable();
+        }
+        $this->postJson(route('organization-chart.appearance'), [...$payload, 'scope' => 'grade', 'grade_group' => 'DH999'])->assertUnprocessable();
+        $this->assertDatabaseMissing('settings', ['setting_key' => OrganizationChartCustomization::KEY]);
+    }
+
+    private function chartAppearance(User $person): array
+    {
+        $chart = $this->getJson(route('organization-chart.index'))->assertOk()->json();
+        $people = collect([$chart['head']])->merge(collect($chart['tracks'])->flatMap(fn ($track) => [
+            $track['lead'], ...collect($track['groups'])->flatMap(fn ($group) => $group['people'])->all(),
+        ]))->filter();
+
+        return $people->firstWhere('id', $person->id)['appearance'];
+    }
 }

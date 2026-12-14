@@ -18,6 +18,74 @@ class OrganizationChartCustomization
 
     public const PLACEMENTS = ['head', 'sad-lead', 'web-lead', 'sad-staff', 'web-staff'];
 
+    public const APPEARANCE_FIELDS = ['cardStyle', 'backgroundColor', 'cardColor', 'fontFamily', 'fontSize'];
+
+    public function gradeGroup(?string $grade): string
+    {
+        $grade = mb_strtoupper(trim((string) $grade));
+        preg_match('/^DH\s*(\d+)\b/', $grade, $match);
+
+        return isset($match[1]) ? 'DH'.$match[1] : ($grade ?: 'ungraded');
+    }
+
+    public function appearance(User $person, array $settings, bool $includeIndividual = true): array
+    {
+        $layers = [
+            ['cardStyle' => 'classic', 'backgroundColor' => null, 'cardColor' => null, 'fontFamily' => null, 'fontSize' => null],
+            $settings['appearance']['all'] ?? [],
+            $settings['appearance']['grades'][$this->gradeGroup($person->grade)] ?? [],
+        ];
+        if ($includeIndividual) {
+            $layers[] = array_intersect_key($settings['people'][$person->id] ?? [], array_flip(self::APPEARANCE_FIELDS));
+        }
+        $result = $layers[0];
+        foreach (array_slice($layers, 1) as $layer) {
+            // A cleared override inherits its grade/global value.
+            $result = array_replace($result, array_filter($layer, fn ($value) => $value !== null && $value !== ''));
+        }
+
+        return $result;
+    }
+
+    public function updateAppearance(Request $request, array $data): void
+    {
+        DB::transaction(function () use ($request, $data): void {
+            Setting::firstOrCreate(['setting_key' => self::KEY], ['setting_value' => '{}']);
+            $record = Setting::where('setting_key', self::KEY)->lockForUpdate()->firstOrFail();
+            $settings = json_decode($record->setting_value, true) ?: [];
+            abort_if((int) ($settings['revision'] ?? 0) !== (int) $data['revision'], 409, __('organization-chart.conflict'));
+            $changes = $data['appearance'];
+            if (isset($changes['fontSize'])) {
+                $changes['fontSize'] = (int) $changes['fontSize'];
+            }
+            $scope = $data['scope'];
+            $grade = $data['grade_group'] ?? null;
+            $person = $scope === 'individual' ? User::approvedStaff()->findOrFail($data['user_id']) : null;
+            if ($person) {
+                $settings['people'][$person->id] = array_replace($settings['people'][$person->id] ?? [], $changes);
+            } else {
+                if ($scope === 'all') {
+                    $settings['appearance']['all'] = array_replace($settings['appearance']['all'] ?? [], $changes);
+                    foreach ($settings['appearance']['grades'] ?? [] as $key => $rule) {
+                        $settings['appearance']['grades'][$key] = array_diff_key($rule, $changes);
+                    }
+                } else {
+                    $settings['appearance']['grades'][$grade] = array_replace($settings['appearance']['grades'][$grade] ?? [], $changes);
+                }
+                // Applying a shared value makes it uniform, including cards customized previously.
+                $affected = User::approvedStaff()->get(['id', 'grade'])->filter(fn ($user) => $scope === 'all' || $this->gradeGroup($user->grade) === $grade);
+                foreach ($affected as $user) {
+                    if (isset($settings['people'][$user->id])) {
+                        $settings['people'][$user->id] = array_diff_key($settings['people'][$user->id], $changes);
+                    }
+                }
+            }
+            $settings['revision'] = (int) ($settings['revision'] ?? 0) + 1;
+            $record->update(['setting_value' => json_encode($settings, JSON_THROW_ON_ERROR)]);
+            ActivityLogger::record('organization_chart.appearance_updated', 'Scope: '.$scope.'; target: '.($person?->id ?? $grade ?? 'all').'; fields: '.implode(', ', array_keys($changes)), $request->user(), $request);
+        });
+    }
+
     public function settings(): array
     {
         return json_decode(Setting::where('setting_key', self::KEY)->value('setting_value') ?? '{}', true) ?: [];
@@ -100,9 +168,12 @@ class OrganizationChartCustomization
                 }
                 $person->save();
 
-                foreach (['cardStyle', 'backgroundColor'] as $field) {
+                if ($request->boolean('reset_appearance')) {
+                    $settings['people'][$person->id] = array_diff_key($settings['people'][$person->id] ?? [], array_flip(self::APPEARANCE_FIELDS));
+                }
+                foreach (self::APPEARANCE_FIELDS as $field) {
                     if (array_key_exists($field, $data)) {
-                        $settings['people'][$person->id][$field] = $data[$field];
+                        $settings['people'][$person->id][$field] = $field === 'fontSize' && $data[$field] !== null ? (int) $data[$field] : $data[$field];
                     }
                 }
                 if ($request->hasFile('background') || $request->boolean('remove_background')) {

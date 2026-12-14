@@ -500,6 +500,7 @@ Route::middleware(['auth', 'session.timeout', 'approved'])->group(function () {
     Route::get('/staff-directory', StaffDirectoryController::class)->name('staff-directory.index');
     Route::get('/staff-directory/organization-chart', OrganizationChartController::class)->name('organization-chart.index');
     Route::post('/staff-directory/organization-chart/staff/{user}', [OrganizationChartController::class, 'update'])->name('organization-chart.update');
+    Route::post('/staff-directory/organization-chart/appearance', [OrganizationChartController::class, 'updateAppearance'])->name('organization-chart.appearance');
 
     Route::get('/notifications', [NotificationCenterController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/feed', [NotificationCenterController::class, 'feed'])->name('notifications.feed');

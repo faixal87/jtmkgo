@@ -169,7 +169,8 @@
     padding: 1rem .625rem;
     border: 1px solid var(--org-line);
     border-radius: 1rem;
-    background: var(--color-surface);
+    background: var(--org-card-bg, var(--color-surface));
+    color: var(--org-card-ink, var(--color-text));
     text-align: center;
     transition: box-shadow .15s, translate .15s;
 }
@@ -184,7 +185,7 @@ button.org-node:hover {
 }
 
 .org-node__name {
-    font-size: 1rem;
+    font-size: var(--org-font-size, 1rem);
     font-weight: 600;
     line-height: 1.3;
     overflow-wrap: break-word;
@@ -192,8 +193,8 @@ button.org-node:hover {
 }
 
 .org-node__role {
-    color: var(--color-accent-text);
-    font-size: .9375rem;
+    color: var(--org-card-ink, var(--color-accent-text));
+    font-size: calc(var(--org-font-size, 1rem) * .9375);
     font-weight: 500;
 }
 
@@ -205,7 +206,7 @@ button.org-node:hover {
     gap: .125rem .5rem;
     margin-top: auto;
     padding-top: .375rem;
-    font-size: 1rem;
+    font-size: var(--org-font-size, 1rem);
 }
 
 .org-node__code {
@@ -256,15 +257,15 @@ button.org-node:hover {
 }
 
 .org-node--head .org-node__name {
-    font-size: 1.375rem;
+    font-size: var(--org-font-size, 1.375rem);
 }
 
 .org-node--lead .org-node__name {
-    font-size: 1.125rem;
+    font-size: var(--org-font-size, 1.125rem);
 }
 
 .org-node--head :is(.org-node__role, .org-node__facts) {
-    font-size: 1.0625rem;
+    font-size: var(--org-font-size, 1.0625rem);
 }
 
 /* Tree and connectors */
@@ -631,10 +632,10 @@ button.org-node:hover {
 /* The code badge sits above the portrait; the caption has three selectable treatments. */
 .org-node__caption { display: flex; flex: 1; flex-direction: column; align-items: center; width: 100%; gap: .25rem; }
 .org-node--lower-third { border-radius: .5rem; padding-inline: 0; padding-bottom: 0; overflow: visible; }
-.org-node--lower-third .org-node__caption { padding: .7rem .6rem; background: var(--color-accent-soft); border-top: 3px solid var(--color-accent-text); border-radius: 0 0 .5rem .5rem; }
-.org-node--minimal { border-color: transparent; background: transparent; box-shadow: none; }
+.org-node--lower-third .org-node__caption { padding: .7rem .6rem; background: var(--org-card-bg, var(--color-accent-soft)); border-top: 3px solid var(--org-card-ink, var(--color-accent-text)); border-radius: 0 0 .5rem .5rem; }
+.org-node--minimal { border-color: transparent; background: var(--org-card-bg, transparent); box-shadow: none; }
 .org-node--minimal .org-node__caption { border-bottom: 2px solid var(--org-line); padding-bottom: .6rem; }
-.org-node__edit { padding-top: .5rem; color: var(--color-accent-text); font-size: .75rem; }
+.org-node__edit { padding-top: .5rem; color: var(--org-card-ink, var(--color-accent-text)); font-size: .75rem; }
 .org-node[draggable='true'] { cursor: grab; outline: 1px dashed var(--org-line); outline-offset: 3px; }
 .org-node[draggable='true']:active { cursor: grabbing; }
 .org-chart__actions, .org-chart__customize-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin: 0 auto 1rem; max-width: 76rem; }
@@ -650,6 +651,17 @@ button.org-node:hover {
 .org-chart__dropzone { min-height: 5rem; padding: .5rem; border: 1px dashed var(--org-line); border-radius: .75rem; }
 .org-chart__drop-hint { text-align: center; font-size: .75rem; color: var(--color-muted); }
 .org-chart__notice { max-width: 76rem; margin: .75rem auto; color: var(--color-accent-text); font-size: .875rem; }
+.org-chart__appearance-action { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; max-width: 76rem; margin: 0 auto 1rem; }
+.org-chart__appearance-action p { color: var(--color-muted); font-size: .8125rem; flex: 1 1 16rem; }
+.org-color-control { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: .5rem; align-items: center; }
+.org-color-control .org-chart__text-button { grid-column: 1 / -1; text-align: left; font-size: .75rem; }
+.org-appearance-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; padding-bottom: .75rem; font-size: .8125rem; }
+.org-appearance-fields label, .org-inherit-toggle { display: flex; gap: .5rem; align-items: center; }
+.org-inherit-toggle { margin-block: .75rem; font-size: .8125rem; }
+.org-appearance-preview { padding: 1rem; margin-top: 1rem; border-radius: .75rem; background: var(--color-page); }
+.org-appearance-preview > p { color: var(--color-muted); font-size: .75rem; margin-bottom: .75rem; }
+.org-appearance-preview .org-node { max-width: 17rem; height: auto; min-height: 15rem; margin: auto; }
+.org-editor fieldset:disabled { opacity: .65; }
 .org-editor { position: fixed; inset: 0 0 0 auto; margin: 0 0 0 auto; max-height: none; height: 100dvh; border: 0; width: min(29rem, 100%); max-width: 100%; overflow: auto; overscroll-behavior: contain; padding: 1.5rem; background: var(--color-surface); color: var(--color-text); box-shadow: -12px 0 40px rgb(15 23 42 / .2); }
 .org-editor::backdrop { background: rgb(15 23 42 / .35); }
 .org-editor__heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
@@ -663,7 +675,7 @@ button.org-node:hover {
 .org-editor__field small { color: var(--color-muted); }
 .org-editor__field input[type='file'] { max-width: 100%; font-size: .8125rem; }
 .org-editor__field input[type='color'] { width: 100%; height: 2.5rem; padding: .2rem; border: 1px solid var(--color-border); border-radius: .5rem; background: var(--color-surface); }
-.org-editor__footer { display: flex; gap: .5rem; position: sticky; bottom: -1.5rem; padding: 1rem 0; margin-top: 1rem; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+.org-editor__footer { display: flex; gap: .5rem; position: sticky; z-index: 2; bottom: -1.5rem; padding: 1rem 0; margin-top: 1rem; background: var(--color-surface); border-top: 1px solid var(--color-border); }
 .org-editor__errors { max-width: 76rem; margin: 1rem auto; padding: .75rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: .5rem; font-size: .875rem; }
 .org-editor__preview { width: 100%; max-height: 8rem; object-fit: cover; border-radius: .5rem; }
 .org-editor__styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
