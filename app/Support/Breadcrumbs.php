@@ -30,6 +30,10 @@ class Breadcrumbs
             str_starts_with($routeName, 'staff-directory.') => self::append($items, [
                 self::item('Staff Directory', null),
             ]),
+            $routeName === 'organization-chart.index' => self::append($items, [
+                self::item(__('app.sidebar.staff_directory'), self::routeUrl('staff-directory.index')),
+                self::item(__('organization-chart.title')),
+            ]),
             str_starts_with($routeName, 'profile.') => self::append($items, [
                 self::item('Profile', null),
             ]),

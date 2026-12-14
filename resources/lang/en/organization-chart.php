@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'JTMK Organization Chart',
+    'navigation' => 'Organization Chart',
+    'head' => 'Head of Department',
+    'lead' => 'KPRO · Track Lead',
+    'sad' => 'Software Application Development',
+    'web' => 'Web Design',
+    'staff' => ':count staff',
+    'tracks' => '2 tracks',
+    'search' => 'Search by name or short code',
+    'grade' => 'Grade',
+    'short_code' => 'Staff short code',
+    'all_grades' => 'All grades',
+    'ungraded' => 'Grade not recorded',
+    'clear' => 'Clear filters',
+    'matches' => ':count of :total staff match your filters',
+    'no_match' => 'No staff match your filters in this track.',
+    'no_staff' => 'No staff have been assigned to this track yet.',
+    'not_assigned' => 'Position not assigned',
+    'loading' => 'Updating chart…',
+    'load_error' => 'The chart could not be updated. Try again.',
+    'retry' => 'Retry',
+    'javascript_required' => 'Enable JavaScript to view the organization chart.',
+];

@@ -3,16 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Modules\PhotoRepository\Models\MediaPhoto;
+use App\Services\StaffPortraits;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class StaffDirectoryController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, StaffPortraits $portraits): View
     {
         $search = trim((string) $request->query('q'));
         $selectedUserId = $request->integer('user_id');
@@ -43,7 +42,7 @@ class StaffDirectoryController extends Controller
         $selectedPerson = $selectedUserId
             ? $this->staffQuery('', $canViewAuditRequirementLink)->whereKey($selectedUserId)->first()
             : null;
-        $officialPhotoUrls = $this->officialPhotoUrls($visibleStaff->merge($selectedPerson ? collect([$selectedPerson]) : collect()));
+        $officialPhotoUrls = $portraits->officialUrls($visibleStaff->merge($selectedPerson ? collect([$selectedPerson]) : collect()));
 
         if ($request->query('_ajax_list') === 'staff-directory-list') {
             return view('staff-directory.partials.list', [
@@ -110,30 +109,6 @@ class StaffDirectoryController extends Controller
                     ->orWhere('staff_short_code', 'like', "%{$search}%");
             }))
             ->orderBy('name');
-    }
-
-    /**
-     * @param  Collection<int, User>  $staff
-     * @return Collection<int, string>
-     */
-    private function officialPhotoUrls(Collection $staff): Collection
-    {
-        $staff = $staff->filter();
-
-        if ($staff->isEmpty()) {
-            return collect();
-        }
-
-        return MediaPhoto::query()
-            ->approved()
-            ->where('is_current_official', true)
-            ->whereHas('profile', fn (Builder $query) => $query->whereIn('linked_user_id', $staff->pluck('id')))
-            ->with('profile:id,linked_user_id')
-            ->latest('approved_at')
-            ->get()
-            ->unique(fn (MediaPhoto $photo) => $photo->profile?->linked_user_id)
-            ->mapWithKeys(fn (MediaPhoto $photo) => [$photo->profile?->linked_user_id => $photo->thumbnailUrl()])
-            ->filter();
     }
 
     private function perPage(Request $request): int

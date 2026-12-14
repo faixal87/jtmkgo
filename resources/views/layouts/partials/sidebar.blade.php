@@ -132,6 +132,13 @@
                 <span x-show="!sidebarCollapsed" x-cloak>{{ __('app.sidebar.staff_directory') }}</span>
             </a>
 
+            <a href="{{ route('organization-chart.index') }}" title="{{ __('organization-chart.navigation') }}" class="{{ $navItem }} {{ request()->routeIs('organization-chart.*') ? $navActive : $navIdle }}" :class="sidebarCollapsed ? 'justify-center px-2' : 'ms-4'" @if (request()->routeIs('organization-chart.*')) aria-current="page" @endif>
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4m-6 4v-4h12v4" />
+                </svg>
+                <span x-show="!sidebarCollapsed" x-cloak>{{ __('organization-chart.navigation') }}</span>
+            </a>
+
             <a href="{{ route('module-access-requests.index') }}" title="{{ __('app.sidebar.request_module_access') }}" class="{{ $navItem }} {{ request()->routeIs('module-access-requests.*') ? $navActive : $navIdle }}" :class="sidebarCollapsed ? 'justify-center px-2' : ''">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <path d="M12 5v14" />
@@ -530,6 +537,12 @@
                     <path d="M18 8h3" />
                 </svg>
                 <span>{{ __('app.sidebar.staff_directory') }}</span>
+            </a>
+            <a href="{{ route('organization-chart.index') }}" class="{{ $navItem }} ms-4 {{ request()->routeIs('organization-chart.*') ? $navActive : $navIdle }}" @if (request()->routeIs('organization-chart.*')) aria-current="page" @endif>
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4m-6 4v-4h12v4" />
+                </svg>
+                <span>{{ __('organization-chart.navigation') }}</span>
             </a>
             <a href="{{ route('module-access-requests.index') }}" class="{{ $navItem }} {{ request()->routeIs('module-access-requests.*') ? $navActive : $navIdle }}">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">

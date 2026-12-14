@@ -17,3 +17,11 @@ window.loadApexCharts = () => {
 window.Alpine = Alpine;
 
 Alpine.start();
+
+const organizationChart = document.getElementById('organization-chart');
+
+if (organizationChart) {
+    import('./organization-chart.jsx').then(({ mountOrganizationChart }) => {
+        mountOrganizationChart(organizationChart);
+    });
+}

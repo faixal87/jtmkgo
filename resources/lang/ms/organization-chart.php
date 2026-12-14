@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Carta Organisasi JTMK',
+    'navigation' => 'Carta Organisasi',
+    'head' => 'Ketua Jabatan',
+    'lead' => 'KPRO Trek',
+    'sad' => 'Software Application Development',
+    'web' => 'Web Design',
+    'staff' => ':count staf',
+    'tracks' => '2 trek',
+    'search' => 'Cari nama atau shortcode',
+    'grade' => 'Gred',
+    'short_code' => 'Kod staf',
+    'all_grades' => 'Semua gred',
+    'ungraded' => 'Gred belum direkodkan',
+    'clear' => 'Kosongkan penapis',
+    'matches' => ':count daripada :total staf sepadan dengan penapis',
+    'no_match' => 'Tiada staf dalam trek ini yang sepadan dengan penapis.',
+    'no_staff' => 'Staf belum ditetapkan untuk trek ini.',
+    'not_assigned' => 'Jawatan belum ditetapkan',
+    'loading' => 'Mengemas kini carta…',
+    'load_error' => 'Carta tidak dapat dikemas kini. Cuba lagi.',
+    'retry' => 'Cuba lagi',
+    'javascript_required' => 'Aktifkan JavaScript untuk melihat carta organisasi.',
+];
