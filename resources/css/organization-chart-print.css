@@ -1,0 +1,59 @@
+.org-print-options { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; max-width: 76rem; margin: 0 auto 1.5rem; padding: 1rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: .75rem; }
+.org-print-options label { display: flex; flex-direction: column; gap: .35rem; font-size: .8125rem; min-width: 7rem; }
+.org-print-options .org-chart__field { width: auto; min-width: 7rem; }
+.org-print-options__color { display: flex; gap: .35rem; }
+.org-print-options input[type='color'] { width: 2.5rem; height: 2.5rem; border: 1px solid var(--color-border); padding: .2rem; background: var(--color-surface); border-radius: .4rem; }
+.org-print-options input[type='text'] { width: 6rem; min-width: 0; }
+.org-print-options__presets { display: flex; flex-wrap: wrap; gap: .35rem; padding-block: .25rem; }
+.org-print-options__presets button { width: 1.75rem; height: 1.75rem; border: 1px solid var(--color-border); border-radius: .35rem; }
+.org-print-options__presets button[aria-pressed='true'] { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+.org-print-options__hint { flex-basis: 100%; color: var(--color-muted); font-size: .8125rem; }
+.org-paper-preview { width: 100%; overflow: hidden; margin: 0 auto; border: 1px solid var(--color-border); box-shadow: 0 6px 30px rgb(15 23 42 / .08); }
+.org-paper-preview__stage { position: relative; margin-inline: auto; }
+.org-paper-preview__stage > div { position: absolute; top: 0; left: 0; }
+.org-paper { box-sizing: border-box; overflow: hidden; color: #172536; font-family: Arial, sans-serif; text-align: left; --paper-ink: #172536; --paper-muted: #43536a; --paper-line: #9caec1; --paper-name: 11.5px; --paper-role: 10.5px; }
+.org-paper--a3 { --paper-name: 14px; --paper-role: 12px; }
+.org-paper__content { transform-origin: top left; }
+.org-paper__header { display: grid; grid-template-columns: 130px minmax(0, 1fr) 130px; align-items: center; gap: 16px; margin-bottom: 18px; padding: 10px 14px; background: #fff; border-bottom: 2px solid #9a2631; }
+.org-paper__header > img { width: 124px; height: 62px; object-fit: contain; }
+.org-paper__header > div { text-align: center; }
+.org-paper__header p { color: #526174; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.org-paper__header h1 { margin-block: 3px; font-size: 23px; font-weight: 700; letter-spacing: .03em; color: #172536; }
+.org-paper__header h2 { font-size: 12px; font-weight: 600; color: #172536; }
+.org-paper--a3 .org-paper__header h1 { font-size: 28px; }
+.org-paper--a3 .org-paper__header h2 { font-size: 15px; }
+.org-paper-person { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid #b8c5d3; border-radius: 5px; height: 100%; background: #fff; color: var(--paper-ink); }
+.org-paper-person__text { min-width: 0; flex: 1; }
+.org-paper-person__name { font-size: var(--paper-name); line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+.org-paper-person__grade { display: inline-block; max-width: 100%; font-weight: 500; }
+.org-paper-person__position { margin-top: 3px; color: var(--paper-muted); font-size: var(--paper-role); line-height: 1.3; }
+.org-paper__photo { display: grid; place-items: center; flex: none; width: 34px; height: 42px; border: 1px solid #b8c5d3; border-radius: 4px; overflow: hidden; background: #e8edf3; font-size: 12px; color: #172536; }
+.org-paper__photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.org-paper--simple.org-paper--a4 .org-paper__staff .org-paper-person { gap: 6px; padding: 5px 6px; }
+.org-paper--simple.org-paper--a4 .org-paper__staff .org-paper__photo { width: 26px; height: 34px; }
+.org-paper-person--head, .org-paper-person--lead { min-height: 58px; border-top: 3px solid #9a2631; }
+.org-paper-person--head .org-paper-person__name { font-size: calc(var(--paper-name) + 1px); }
+.org-paper-person--head .org-paper__photo, .org-paper-person--lead .org-paper__photo { width: 42px; height: 50px; }
+.org-paper__head { position: relative; width: 46%; max-width: 460px; margin: 0 auto 24px; }
+.org-paper__head::after { position: absolute; content: ''; top: 100%; left: 50%; height: 12px; border-left: 1px solid var(--paper-line); }
+.org-paper__tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; position: relative; }
+.org-paper__tracks::before { position: absolute; content: ''; top: -12px; left: 25%; right: 25%; border-top: 1px solid var(--paper-line); }
+.org-paper__track { position: relative; min-width: 0; }
+.org-paper__track::before { position: absolute; content: ''; bottom: 100%; left: 50%; height: 12px; border-left: 1px solid var(--paper-line); }
+.org-paper__track-title { padding: 6px; background: #e8edf3; border: 1px solid #b8c5d3; color: #172536; text-align: center; font-size: 11px; line-height: 1.2; font-weight: 700; letter-spacing: .015em; }
+.org-paper--a3 .org-paper__track-title { font-size: 14px; }
+.org-paper__lead { position: relative; width: 80%; margin: 8px auto 18px; }
+.org-paper__lead::after { position: absolute; content: ''; top: 100%; left: 50%; height: 18px; border-left: 1px solid var(--paper-line); }
+.org-paper__staff { display: grid; grid-template-columns: repeat(var(--paper-columns), minmax(0, 1fr)); gap: 7px; padding-top: 8px; border-top: 1px solid var(--paper-line); }
+.org-paper__staff li { min-width: 0; }
+.org-paper--compact .org-paper-person { padding: 7px 8px; }
+.org-paper--compact { --paper-name: 12px; --paper-role: 10.5px; }
+.org-paper--compact.org-paper--a3 { --paper-name: 14px; --paper-role: 12px; }
+.org-paper--compact .org-paper-person--head, .org-paper--compact .org-paper-person--lead { text-align: center; min-height: 54px; }
+.org-export-frame.org-export-frame--paper { padding: 0; background: #fff; }
+@media print {
+    .org-print-root.org-export-frame--paper { margin: 0 !important; padding: 0 !important; overflow: hidden; }
+    .org-print-root.org-export-frame--paper::before { display: none; }
+    .org-print-root--paper .org-paper { height: calc(var(--print-height) - 1px) !important; break-inside: avoid; }
+    body:has(> .org-print-root--paper) { margin: 0 !important; padding: 0 !important; }
+}

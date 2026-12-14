@@ -52,6 +52,7 @@ class OrganizationChartController extends Controller
                 'id' => $person->id,
                 'name' => $person->name,
                 'position' => trim((string) $person->position),
+                'chartPosition' => $customization->displayPosition($placements->get($person->id), $person->grade, $person->position),
                 'email' => $person->email,
                 'phone' => trim((string) $person->phone),
                 'shortCode' => $person->staff_short_code,
@@ -89,6 +90,10 @@ class OrganizationChartController extends Controller
             'updateUrl' => route('organization-chart.update', ['user' => '__USER__']),
             'appearanceUrl' => route('organization-chart.appearance'),
             'appearanceRules' => $canCustomize ? ($settings['appearance'] ?? []) : [],
+            'branding' => [
+                'polimasUrl' => asset('images/organization-chart/polimas.png'),
+                'polyccUrl' => asset('images/organization-chart/polycc.png'),
+            ],
         ];
 
         if ($request->expectsJson()) {

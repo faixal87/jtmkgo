@@ -375,4 +375,27 @@ class OrganizationChartTest extends TestCase
 
         return $people->firstWhere('id', $person->id)['appearance'];
     }
+
+    public function test_print_positions_follow_requested_grades_and_preserve_profile_positions(): void
+    {
+        $viewer = User::factory()->create(['account_status' => 'approved']);
+        $grades = ['DH12' => 'Pensyarah Utama', 'DH10' => 'Pensyarah Utama', 'DH13 (M)' => 'Pensyarah Kanan', 'DH14' => 'Pensyarah Kanan', 'DH9' => 'Pensyarah'];
+        foreach ($grades as $grade => $role) {
+            $person = User::factory()->create(['account_status' => 'approved', 'grade' => $grade, 'position' => 'Original position']);
+            DB::table('organization_chart_assignments')->insert(['user_id' => $person->id, 'placement' => 'sad-staff']);
+        }
+        $head = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH13']);
+        $lead = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH10']);
+        DB::table('organization_chart_assignments')->insert([
+            ['user_id' => $head->id, 'placement' => 'head'], ['user_id' => $lead->id, 'placement' => 'web-lead'],
+        ]);
+        $data = $this->actingAs($viewer)->getJson(route('organization-chart.index'))->assertOk()
+            ->assertJsonPath('head.chartPosition', 'Ketua Jabatan')->assertJsonPath('tracks.1.lead.chartPosition', 'Ketua Program')
+            ->assertJsonPath('branding.polimasUrl', asset('images/organization-chart/polimas.png'))
+            ->assertJsonPath('branding.polyccUrl', asset('images/organization-chart/polycc.png'))->json();
+        foreach (collect($data['tracks'][0]['groups'])->flatMap(fn ($group) => $group['people']) as $person) {
+            $this->assertSame($grades[$person['grade']], $person['chartPosition']);
+            $this->assertDatabaseHas('users', ['id' => $person['id'], 'position' => 'Original position']);
+        }
+    }
 }

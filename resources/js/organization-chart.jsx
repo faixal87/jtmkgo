@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import '../css/organization-chart.css';
 import { ChartEditor } from './organization-chart-editor';
 import { appearanceStyle, ChartAppearanceEditor } from './organization-chart-appearance';
+import { PaperChart, PaperPreview, PrintOptions, paperDimensions, readPrintOptions } from './organization-chart-print';
+import '../css/organization-chart-print.css';
 
 function Photo({ person }) {
     const [brokenPhotos, setBrokenPhotos] = useState([]);
@@ -176,6 +178,10 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
     const [errors, setErrors] = useState({});
     const [notice, setNotice] = useState('');
     const [exporting, setExporting] = useState(false);
+    const [printOptions, setPrintOptions] = useState(readPrintOptions);
+    const paperMode = printOptions.mode !== 'detailed';
+    const page = paperDimensions(printOptions.size, printOptions.orientation);
+    const paperProps = { chart: baseChart, labels, mode: printOptions.mode, size: printOptions.size, orientation: printOptions.orientation, background: printOptions.background };
     const exportTree = useRef(null);
     const select = (person, trigger) => { if (busy) return; setErrors({}); editing ? setEditPerson(person) : setSelected({ person, trigger }); };
     const query = search.trim();
@@ -183,12 +189,22 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
 
     useEffect(() => {
         let printCopy;
-        const prepare = () => { printCopy?.remove(); printCopy = exportTree.current.cloneNode(true); printCopy.classList.add('org-print-root', 'org-canvas'); document.body.append(printCopy); };
         const cleanup = () => { printCopy?.remove(); printCopy = null; };
+        const prepare = () => {
+            cleanup(); printCopy = exportTree.current.cloneNode(true); printCopy.classList.add('org-print-root', 'org-canvas');
+            if (paperMode) {
+                printCopy.classList.add('org-print-root--paper');
+                printCopy.style.setProperty('--print-height', `${page.heightMm}mm`);
+                printCopy.style.width = `${page.widthMm}mm`;
+            }
+            document.body.append(printCopy);
+        };
         window.addEventListener('beforeprint', prepare);
         window.addEventListener('afterprint', cleanup);
         return () => { window.removeEventListener('beforeprint', prepare); window.removeEventListener('afterprint', cleanup); cleanup(); };
-    }, []);
+    }, [printOptions.mode, printOptions.size, printOptions.orientation]);
+
+    useEffect(() => { try { localStorage.setItem('jtmk-chart-print', JSON.stringify(printOptions)); } catch {} }, [printOptions]);
 
     useEffect(() => {
         if (!filtersActive) {
@@ -270,8 +286,8 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
                 const link = document.createElement('a'); link.download = 'JTMK-Organization-Chart.png'; link.href = png; link.click();
             } else {
                 const { jsPDF } = await import('jspdf');
-                const width = 420, height = width * canvas.height / canvas.width;
-                const pdf = new jsPDF({ orientation: height > width ? 'portrait' : 'landscape', unit: 'mm', format: [width, height], compress: true });
+                const width = paperMode ? page.widthMm : 420, height = paperMode ? page.heightMm : width * canvas.height / canvas.width;
+                const pdf = new jsPDF({ orientation: height > width ? 'portrait' : 'landscape', unit: 'mm', format: paperMode ? printOptions.size.toLowerCase() : [width, height], compress: true });
                 pdf.addImage(canvas.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, width, height); pdf.save('JTMK-Organization-Chart.pdf');
             }
         } catch { setErrors({ form: [labels.export_error] }); }
@@ -284,13 +300,15 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
         <div className="org-chart">
             <div className="org-chart__actions">
                 <div><button type="button" className="org-action" disabled={exporting || busy} onClick={() => download('pdf')}>{labels.export_pdf}</button><button type="button" className="org-action" disabled={exporting || busy} onClick={() => download('png')}>{labels.export_png}</button><button type="button" className="org-action" disabled={exporting} onClick={() => window.print()}>{labels.print}</button></div>
-                {baseChart.canCustomize && <button type="button" className={`org-action ${editing ? 'theme-button-primary' : 'theme-button-secondary'}`} aria-pressed={editing} disabled={busy} onClick={() => { setEditing(!editing); setEditPerson(null); setErrors({}); setSearch(''); setGrade(''); }}>{editing ? labels.done : labels.customize}</button>}
+                {baseChart.canCustomize && <button type="button" className={`org-action ${editing ? 'theme-button-primary' : 'theme-button-secondary'}`} aria-pressed={editing} disabled={busy} onClick={() => { if (!editing) setPrintOptions((current) => ({ ...current, mode: 'detailed' })); setEditing(!editing); setEditPerson(null); setErrors({}); setSearch(''); setGrade(''); }}>{editing ? labels.done : labels.customize}</button>}
             </div>
+            <PrintOptions options={printOptions} labels={labels} disabled={busy || exporting} onChange={(patch) => { setPrintOptions((current) => ({ ...current, ...patch })); if (patch.mode && patch.mode !== 'detailed') { setEditing(false); setEditPerson(null); setAppearanceOpen(false); } }} />
+            {paperMode && <style media="print">{`@page { size: ${printOptions.size} ${printOptions.orientation}; margin: 0; }`}</style>}
             {(notice || exporting) && <p className="org-chart__notice" role="status">{exporting ? labels.exporting : notice}</p>}
             {!editPerson && !appearanceOpen && Object.keys(errors).length > 0 && <div className="org-editor__errors" role="alert">{Object.values(errors).flat().map((error, index) => <p key={index}>{error}</p>)}</div>}
             {editing && <div className="org-chart__appearance-action"><button type="button" className="org-action theme-button-secondary" disabled={busy} onClick={() => { setErrors({}); setAppearanceOpen(true); }}>{labels.shared_appearance}</button><p>{labels.shared_appearance_hint}</p></div>}
             {editing && <div className="org-chart__customize-bar"><p>{labels.edit_hint}</p><label><span className="org-chart__sr-only">{labels.add_staff}</span><select className="org-chart__field" value={addId} onChange={(event) => setAddId(event.target.value)}><option value="">{labels.choose_staff}</option>{baseChart.available.map((person) => <option value={person.id} key={person.id}>{person.name}</option>)}</select></label><button type="button" className="org-action theme-button-secondary" disabled={!addId || busy} onClick={() => { const person = baseChart.available.find((entry) => entry.id === Number(addId)); if (person) { const data = new FormData(); data.set('placement', 'sad-staff'); save(person.id, data); setAddId(''); } }}>{labels.add_staff}</button></div>}
-            <div className="org-chart__filters" role="search">
+            {!paperMode && <div className="org-chart__filters" role="search">
                 <label className="org-chart__search">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
                     <span className="org-chart__sr-only">{labels.search}</span>
@@ -311,23 +329,24 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
                         <>{labels.load_error} <button type="button" className="org-chart__text-button" onClick={() => setRetry(retry + 1)}>{labels.retry}</button></>
                     ) : resultMessage}
                 </div>
-            </div>
+            </div>}
 
-            <div className="org-chart__tree" aria-busy={status === 'loading'}>
+            {paperMode ? <PaperPreview {...paperProps} /> : <div className="org-chart__tree" aria-busy={status === 'loading'}>
                 <section className="org-chart__head" aria-label={labels.head}>
                     <PersonCard person={chart.head} labels={labels} level="head" role={labels.head} onSelect={select} filtered={chart.filtered} editing={editing} onMove={move} />
                 </section>
                 <div className="org-chart__tracks">
                     {chart.tracks.map((track) => <Track track={track} labels={labels} filtered={chart.filtered} onSelect={select} key={track.id} editing={editing} onMove={move} />)}
                 </div>
-            </div>
+            </div>}
 
             <StaffCard selected={selected} labels={labels} />
             {editing && editPerson && <ChartEditor person={editPerson} chart={baseChart} labels={labels} busy={busy} errors={errors} onSave={save} onClose={() => setEditPerson(null)} />}
             {editing && appearanceOpen && <ChartAppearanceEditor chart={baseChart} labels={labels} busy={busy} errors={errors} onSave={(data) => save(null, data, true, baseChart.appearanceUrl)} onClose={() => setAppearanceOpen(false)} />}
-            <div className="org-export-frame" ref={exportTree} aria-hidden="true" inert>
-                <h1>{labels.title}</h1>
+            <div className={`org-export-frame${paperMode ? ' org-export-frame--paper' : ''}`} style={paperMode ? { width: page.width, backgroundColor: printOptions.background } : undefined} ref={exportTree} aria-hidden="true" inert>
+                {paperMode ? <PaperChart {...paperProps} /> : <><h1>{labels.title}</h1>
                 <div className="org-chart org-chart--export"><div className="org-chart__tree"><section className="org-chart__head"><PersonCard person={baseChart.head} labels={labels} level="head" role={labels.head} onSelect={() => {}} /></section><div className="org-chart__tracks">{baseChart.tracks.map((track) => <Track key={track.id} track={track} labels={labels} onSelect={() => {}} exportMode />)}</div></div></div>
+                </>}
             </div>
         </div>
     );
