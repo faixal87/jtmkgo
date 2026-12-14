@@ -136,6 +136,8 @@
 
 /* Photo disc */
 .org-photo {
+    background-size: cover;
+    background-position: center;
     display: grid;
     place-items: center;
     width: var(--photo);
@@ -207,12 +209,24 @@ button.org-node:hover {
 }
 
 .org-node__code {
+    position: absolute;
+    z-index: 1;
+    top: .5rem;
+    left: 50%;
+    translate: -50% 0;
+    padding: .2rem .55rem;
+    border: 1px solid var(--org-line);
+    border-radius: .2rem;
+    background: var(--color-surface);
     color: var(--color-accent-text);
     font-weight: 700;
+    font-size: .8125rem;
+    letter-spacing: .06em;
 }
 
 .org-node--staff .org-photo {
     --photo: 7rem;
+    margin-top: 1.5rem;
     margin-bottom: .75rem;
 }
 
@@ -229,6 +243,10 @@ button.org-node:hover {
 
 .org-node--lead {
     --photo: 7rem;
+}
+
+:is(.org-node--head, .org-node--lead) .org-node__code {
+    top: calc(var(--photo) / -2 - 1.8rem);
 }
 
 :is(.org-node--head, .org-node--lead) .org-photo {
@@ -262,7 +280,7 @@ button.org-node:hover {
     position: relative;
     width: min(100%, 23rem);
     margin: 0 auto calc(var(--org-drop) * 2);
-    padding-top: 4.5rem;
+    padding-top: 6.5rem;
 }
 
 :where(.org-chart__track, .org-chart__lead, .org-chart__people, .org-chart__people li)::before,
@@ -348,7 +366,7 @@ button.org-node:hover {
 .org-chart__lead {
     position: relative;
     width: min(100%, 19rem);
-    padding-top: calc(var(--org-drop) + 3.5rem);
+    padding-top: calc(var(--org-drop) + 5.5rem);
 }
 
 .org-chart__lead::before {
@@ -608,4 +626,69 @@ button.org-node:hover {
     .org-card::backdrop {
         transition: none;
     }
+}
+
+/* The code badge sits above the portrait; the caption has three selectable treatments. */
+.org-node__caption { display: flex; flex: 1; flex-direction: column; align-items: center; width: 100%; gap: .25rem; }
+.org-node--lower-third { border-radius: .5rem; padding-inline: 0; padding-bottom: 0; overflow: visible; }
+.org-node--lower-third .org-node__caption { padding: .7rem .6rem; background: var(--color-accent-soft); border-top: 3px solid var(--color-accent-text); border-radius: 0 0 .5rem .5rem; }
+.org-node--minimal { border-color: transparent; background: transparent; box-shadow: none; }
+.org-node--minimal .org-node__caption { border-bottom: 2px solid var(--org-line); padding-bottom: .6rem; }
+.org-node__edit { padding-top: .5rem; color: var(--color-accent-text); font-size: .75rem; }
+.org-node[draggable='true'] { cursor: grab; outline: 1px dashed var(--org-line); outline-offset: 3px; }
+.org-node[draggable='true']:active { cursor: grabbing; }
+.org-chart__actions, .org-chart__customize-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin: 0 auto 1rem; max-width: 76rem; }
+.org-chart__actions > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.org-action { display: inline-flex; justify-content: center; align-items: center; min-height: 2.5rem; padding: .5rem .9rem; border: 1px solid var(--color-border); border-radius: .5rem; background: var(--color-surface); color: var(--color-text); font-size: .875rem; font-weight: 600; transition: background-color .15s, box-shadow .15s; }
+.org-action:hover { box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text) 10%, transparent); }
+.org-action.theme-button-primary { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.org-action.theme-button-secondary { color: var(--color-accent-text); }
+.org-action:disabled { opacity: .5; cursor: wait; }
+.org-chart__customize-bar { padding: 1rem; background: var(--color-accent-soft); border: 1px solid var(--org-line); border-radius: .75rem; }
+.org-chart__customize-bar p { flex: 1 1 20rem; font-size: .875rem; }
+.org-chart__customize-bar label { flex: 1 1 15rem; max-width: 25rem; }
+.org-chart__dropzone { min-height: 5rem; padding: .5rem; border: 1px dashed var(--org-line); border-radius: .75rem; }
+.org-chart__drop-hint { text-align: center; font-size: .75rem; color: var(--color-muted); }
+.org-chart__notice { max-width: 76rem; margin: .75rem auto; color: var(--color-accent-text); font-size: .875rem; }
+.org-editor { position: fixed; inset: 0 0 0 auto; margin: 0 0 0 auto; max-height: none; height: 100dvh; border: 0; width: min(29rem, 100%); max-width: 100%; overflow: auto; overscroll-behavior: contain; padding: 1.5rem; background: var(--color-surface); color: var(--color-text); box-shadow: -12px 0 40px rgb(15 23 42 / .2); }
+.org-editor::backdrop { background: rgb(15 23 42 / .35); }
+.org-editor__heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.org-editor h2 { font-size: 1.25rem; font-weight: 650; }
+.org-editor h3 { margin: 1.5rem 0 .75rem; font-weight: 600; }
+.org-editor__eyebrow { color: var(--color-muted); font-size: .75rem; }
+.org-editor__hint, .org-editor__notice { font-size: .8125rem; line-height: 1.6; margin-bottom: .75rem; color: var(--color-muted); }
+.org-editor__notice { padding: .75rem; border-left: 3px solid var(--color-accent-text); background: var(--color-accent-soft); color: var(--color-text); }
+.org-editor__field { display: flex; flex-direction: column; gap: .35rem; margin-block: .8rem; font-size: .875rem; }
+.org-editor__field > span { font-weight: 500; }
+.org-editor__field small { color: var(--color-muted); }
+.org-editor__field input[type='file'] { max-width: 100%; font-size: .8125rem; }
+.org-editor__field input[type='color'] { width: 100%; height: 2.5rem; padding: .2rem; border: 1px solid var(--color-border); border-radius: .5rem; background: var(--color-surface); }
+.org-editor__footer { display: flex; gap: .5rem; position: sticky; bottom: -1.5rem; padding: 1rem 0; margin-top: 1rem; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+.org-editor__errors { max-width: 76rem; margin: 1rem auto; padding: .75rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: .5rem; font-size: .875rem; }
+.org-editor__preview { width: 100%; max-height: 8rem; object-fit: cover; border-radius: .5rem; }
+.org-editor__styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.org-editor__styles button { padding: .6rem; border: 1px solid var(--color-border); border-radius: .5rem; font-size: .75rem; }
+.org-editor__styles button[aria-pressed='true'] { outline: 2px solid var(--color-accent-text); background: var(--color-accent-soft); }
+.org-style-sample { display: flex; align-items: center; flex-direction: column; gap: .3rem; height: 4rem; padding: .35rem; margin-bottom: .4rem; border: 1px solid var(--org-line); border-radius: .4rem; }
+.org-style-sample i { width: 1.5rem; height: 1.5rem; background: var(--org-pop); border-radius: 50%; }
+.org-style-sample b, .org-style-sample em { display: block; height: .25rem; width: 80%; background: var(--color-muted); border-radius: 2px; }
+.org-style-sample em { width: 50%; opacity: .5; }
+.org-style-sample--lower-third { background: linear-gradient(transparent 48%, var(--color-accent-soft) 48%); border-radius: 0; }
+.org-style-sample--minimal { border: 0; border-bottom: 2px solid var(--org-line); border-radius: 0; }
+/* Keep the invisible export layout in the paint area: Chromium omits offscreen subtrees from SVG snapshots. */
+.org-export-frame { position: absolute; left: 0; top: 0; opacity: 0; width: 1600px; padding: 48px; background: var(--color-page); color: var(--color-text); pointer-events: none; }
+.org-export-frame > h1 { margin: 0 0 2rem; text-align: center; font-size: 2rem; font-weight: 700; }
+.org-chart--export { width: 100%; }
+.org-chart--export .org-chart__track-label svg { display: none; }
+.org-print-root { display: none; }
+@media print {
+    @page { size: A3 landscape; margin: 10mm; }
+    body > *:not(.org-print-root) { display: none !important; }
+    .org-print-root { display: block; position: static; opacity: 1; width: 100%; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .org-export-frame .org-chart { container-type: normal; }
+    .org-export-frame .org-chart__tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .org-export-frame .org-chart__people { --cols: 3; }
+    .org-export-frame .org-node, .org-export-frame .org-chart__lead { break-inside: avoid; }
+    .org-editor, .org-editor-scrim, .org-card { display: none !important; }
+    .org-canvas { overflow: visible; }
 }

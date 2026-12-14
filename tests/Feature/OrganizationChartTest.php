@@ -2,18 +2,65 @@
 
 namespace Tests\Feature;
 
+use App\Models\FeaturePermission;
+use App\Models\Module;
+use App\Models\ModuleAdmin;
+use App\Models\Setting;
 use App\Models\User;
 use App\Modules\PhotoRepository\Models\MediaCategory;
 use App\Modules\PhotoRepository\Models\MediaPhoto;
 use App\Modules\PhotoRepository\Models\MediaProfile;
+use App\Services\OrganizationChartCustomization;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OrganizationChartTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase {
+        migrateDatabases as private migrateApplicationDatabases;
+    }
+
+    protected function migrateDatabases(): void
+    {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->migrateApplicationDatabases();
+
+            return;
+        }
+
+        // Exercise the actual chart/profile/access migrations in memory. Older academic migrations
+        // and the legacy short-code index migration contain MySQL-only ALTER/SHOW statements.
+        $files = [
+            '0001_01_01_000000_create_users_table.php',
+            '2026_05_06_051955_add_core_fields_to_users_table.php',
+            '2026_05_06_051959_create_modules_table.php',
+            '2026_05_06_052003_create_module_user_access_table.php',
+            '2026_05_06_052006_create_module_admins_table.php',
+            '2026_05_06_060000_create_activity_logs_table.php',
+            '2026_05_07_120000_add_profile_and_theme_fields_to_users_table.php',
+            '2026_05_07_120010_create_settings_table.php',
+            '2026_05_07_130000_add_staff_profile_fields_to_users_table.php',
+            '2026_05_07_140000_create_notifications_table.php',
+            '2026_05_07_140020_add_force_password_change_to_users_table.php',
+            '2026_05_08_100000_add_theme_preference_to_users_table.php',
+            '2026_05_10_080000_create_media_profiles_table.php',
+            '2026_05_10_080010_create_media_categories_table.php',
+            '2026_05_10_080020_create_media_photos_table.php',
+            '2026_05_17_090000_add_language_preference_to_users_table.php',
+            '2026_05_25_130000_add_audit_requirement_link_and_feature_permissions.php',
+            '2026_06_10_090000_add_action_fields_to_notifications_table.php',
+            '2026_12_14_000000_create_organization_chart_assignments_table.php',
+        ];
+        $this->artisan('migrate:fresh', ['--path' => array_map(fn ($file) => database_path('migrations/'.$file), $files), '--realpath' => true]);
+        Schema::table('users', function (Blueprint $table): void {
+            $table->string('staff_short_code', 20)->nullable()->unique();
+        });
+    }
 
     public function test_the_chart_requires_an_approved_account(): void
     {
@@ -138,5 +185,101 @@ class OrganizationChartTest extends TestCase
     private function assignInitialPlacements(): void
     {
         (require database_path('migrations/2026_12_14_000000_create_organization_chart_assignments_table.php'))->up();
+    }
+
+    public function test_ordinary_staff_cannot_customize_even_with_a_forged_request(): void
+    {
+        $viewer = User::factory()->create(['account_status' => 'approved']);
+        $target = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH13']);
+        $this->actingAs($viewer)->getJson(route('organization-chart.index'))->assertJsonPath('canCustomize', false)->assertJsonCount(0, 'available');
+        $this->postJson(route('organization-chart.update', $target), ['revision' => 0, 'grade' => 'DH14', 'placement' => 'head'])
+            ->assertForbidden();
+        $this->assertSame('DH13', $target->fresh()->grade);
+    }
+
+    public function test_superadmin_kj_kpro_and_any_active_module_admin_can_customize(): void
+    {
+        $target = User::factory()->create(['account_status' => 'approved']);
+        $module = Module::create(['name' => 'Example', 'slug' => 'chart-access-test', 'is_active' => true]);
+        $super = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $kj = User::factory()->create(['account_status' => 'approved']);
+        $kpro = User::factory()->create(['account_status' => 'approved']);
+        DB::table('organization_chart_assignments')->insert(['user_id' => $kj->id, 'placement' => 'head']);
+        FeaturePermission::create(['user_id' => $kpro->id, 'permission_key' => FeaturePermission::STAFF_DIRECTORY_SENSITIVE_VIEW, 'is_active' => true]);
+        $admin = User::factory()->create(['account_status' => 'approved']);
+        $assignment = ModuleAdmin::create(['module_id' => $module->id, 'user_id' => $admin->id, 'is_active' => true]);
+        foreach ([$super, $kj, $kpro, $admin] as $revision => $actor) {
+            $this->actingAs($actor)->getJson(route('organization-chart.index'))->assertJsonPath('canCustomize', true);
+            $this->postJson(route('organization-chart.update', $target), ['revision' => $revision, 'grade' => 'DH'.(10 + $revision)])->assertOk();
+        }
+        $assignment->update(['is_active' => false]);
+        $this->actingAs($admin)->postJson(route('organization-chart.update', $target), ['revision' => 4, 'grade' => 'DH14'])->assertForbidden();
+    }
+
+    public function test_chart_edits_update_the_actual_profile_without_changing_system_privileges(): void
+    {
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $target = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH13']);
+        $this->actingAs($admin)->postJson(route('organization-chart.update', $target), [
+            'revision' => 0, 'placement' => 'web-staff', 'grade' => 'DH14', 'name' => 'Updated Staff',
+            'email' => 'updated@example.test', 'phone' => '0123456789', 'staff_short_code' => 'xyz',
+            'cardStyle' => 'lower-third', 'backgroundColor' => '#123456', 'is_super_admin' => true,
+        ])->assertOk();
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'name' => 'Updated Staff', 'grade' => 'DH14', 'staff_short_code' => 'XYZ', 'phone' => '0123456789', 'is_super_admin' => false]);
+        $this->assertNull($target->fresh()->email_verified_at);
+        $this->getJson(route('organization-chart.index'))->assertJsonPath('tracks.1.groups.0.people.0.grade', 'DH14')
+            ->assertJsonPath('tracks.1.groups.0.people.0.appearance.cardStyle', 'lower-third');
+        $this->assertDatabaseHas('activity_logs', ['action' => 'organization_chart.updated']);
+    }
+
+    public function test_promotion_replaces_the_previous_leader_and_demotion_updates_role_access(): void
+    {
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $old = User::factory()->create(['account_status' => 'approved']);
+        $next = User::factory()->create(['account_status' => 'approved']);
+        DB::table('organization_chart_assignments')->insert(['user_id' => $old->id, 'placement' => 'web-lead']);
+        FeaturePermission::create(['user_id' => $old->id, 'permission_key' => FeaturePermission::STAFF_DIRECTORY_SENSITIVE_VIEW, 'is_active' => true]);
+        $this->actingAs($admin)->postJson(route('organization-chart.update', $next), ['revision' => 0, 'placement' => 'web-lead'])->assertOk();
+        $this->assertDatabaseHas('organization_chart_assignments', ['user_id' => $old->id, 'placement' => 'web-staff']);
+        $this->assertDatabaseHas('users', ['id' => $next->id, 'position' => 'KETUA PROGRAM (WEB)']);
+        $this->assertDatabaseHas('feature_permissions', ['user_id' => $next->id, 'is_active' => true]);
+        $this->assertDatabaseHas('feature_permissions', ['user_id' => $old->id, 'is_active' => false]);
+        $this->postJson(route('organization-chart.update', $next), ['revision' => 1, 'placement' => 'head'])->assertOk();
+        $this->assertSame('KETUA JABATAN', $next->fresh()->position);
+        $this->postJson(route('organization-chart.update', $next), ['revision' => 2, 'placement' => 'sad-staff'])->assertOk();
+        $this->assertSame('PENSYARAH', $next->fresh()->position);
+        $this->assertDatabaseHas('feature_permissions', ['user_id' => $next->id, 'is_active' => false]);
+    }
+
+    public function test_manual_moves_and_removal_preserve_accounts_and_reject_stale_edits(): void
+    {
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $a = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH14']);
+        $b = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH9']);
+        foreach ([$a, $b] as $staff) {
+            DB::table('organization_chart_assignments')->insert(['user_id' => $staff->id, 'placement' => 'sad-staff']);
+        }
+        $this->actingAs($admin)->postJson(route('organization-chart.update', $b), ['revision' => 0, 'placement' => 'sad-staff', 'before_id' => $a->id])->assertOk();
+        $this->getJson(route('organization-chart.index'))->assertJsonPath('tracks.0.groups.0.people.0.id', $b->id);
+        $this->postJson(route('organization-chart.update', $a), ['revision' => 0, 'grade' => 'DH10'])->assertStatus(409);
+        $this->assertSame('DH14', $a->fresh()->grade);
+        $this->postJson(route('organization-chart.update', $b), ['revision' => 1, 'placement' => 'web-staff'])->assertOk();
+        $this->postJson(route('organization-chart.update', $b), ['revision' => 2, 'placement' => 'unassigned'])->assertOk();
+        $this->assertDatabaseHas('users', ['id' => $b->id, 'account_status' => 'approved']);
+        $this->assertDatabaseMissing('organization_chart_assignments', ['user_id' => $b->id]);
+    }
+
+    public function test_background_uploads_are_validated_and_saved_per_person(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['account_status' => 'approved', 'is_super_admin' => true]);
+        $target = User::factory()->create(['account_status' => 'approved']);
+        $this->actingAs($admin)->postJson(route('organization-chart.update', $target), ['revision' => 0, 'cardStyle' => 'malicious', 'backgroundColor' => 'url(evil)'])->assertUnprocessable();
+        $this->post(route('organization-chart.update', $target), ['revision' => 0, 'background' => UploadedFile::fake()->image('background.png')], ['Accept' => 'application/json'])->assertOk();
+        $settings = json_decode(Setting::where('setting_key', OrganizationChartCustomization::KEY)->value('setting_value'), true);
+        $path = $settings['people'][$target->id]['backgroundPath'];
+        Storage::disk('public')->assertExists($path);
+        $this->postJson(route('organization-chart.update', $target), ['revision' => 1, 'remove_background' => true])->assertOk();
+        Storage::disk('public')->assertMissing($path);
     }
 }
