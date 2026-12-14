@@ -35,6 +35,8 @@ class OrganizationChartTest extends TestCase
             'grade' => 'DH13(M)',
             'profile_photo' => 'profiles/nooraza.png',
             'staff_short_code' => 'AZA',
+            'position' => 'PENSYARAH',
+            'phone' => '012-345 6789',
         ]);
         $junior = $approved->create(['name' => 'NURR HIDAYAH BINTI ABDUS SALAM', 'grade' => 'DH10']);
         $webStaff = $approved->create(['name' => 'MUHAMMAD IRSYAD FAHMI FADHIL', 'grade' => 'DH9']);
@@ -71,7 +73,11 @@ class OrganizationChartTest extends TestCase
             ->assertJsonPath('tracks.0.groups.0.people.0.photoUrl', Storage::url('portraits/nooraza-thumb.jpg'))
             ->assertJsonPath('tracks.0.groups.0.people.0.photoFallbackUrls', [Storage::url('portraits/nooraza.jpg'), Storage::url('profiles/nooraza.png')])
             ->assertJsonPath('tracks.0.groups.1.people.0.id', $junior->id)
-            ->assertJsonMissingPath('head.ic_number');
+            ->assertJsonPath('head.email', $head->email)
+            ->assertJsonPath('tracks.0.groups.0.people.0.position', 'PENSYARAH')
+            ->assertJsonPath('tracks.0.groups.0.people.0.phone', '012-345 6789')
+            ->assertJsonMissingPath('head.ic_number')
+            ->assertJsonMissingPath('head.date_of_birth');
 
         $senior->update(['name' => 'Ts. Nooraza Binti Othman', 'grade' => 'DH14']);
 

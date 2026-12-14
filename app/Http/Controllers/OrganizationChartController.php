@@ -23,7 +23,7 @@ class OrganizationChartController extends Controller
         $staff = User::query()
             ->approvedStaff()
             ->when($placements !== null, fn ($query) => $query->whereKey($placements->keys()))
-            ->get(['id', 'name', 'grade', 'staff_short_code', 'profile_photo']);
+            ->get(['id', 'name', 'email', 'phone', 'position', 'grade', 'staff_short_code', 'profile_photo']);
 
         $placements ??= $roster->initialPlacements($staff);
         $staff = $staff->filter(fn (User $person) => $placements->has($person->id));
@@ -45,6 +45,9 @@ class OrganizationChartController extends Controller
             return [
                 'id' => $person->id,
                 'name' => $person->name,
+                'position' => trim((string) $person->position),
+                'email' => $person->email,
+                'phone' => trim((string) $person->phone),
                 'shortCode' => $person->staff_short_code,
                 'grade' => $grade,
                 'initials' => mb_substr($person->initials(), 0, 2),

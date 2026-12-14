@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../css/organization-chart.css';
 
-function Avatar({ person, featured = false }) {
+function Avatar({ person, featured = false, className = featured ? 'org-chart__avatar org-chart__avatar--featured' : 'org-chart__avatar' }) {
     const [brokenPhotos, setBrokenPhotos] = useState([]);
     const photoUrls = [person?.photoUrl, ...(person?.photoFallbackUrls ?? [])];
     const photoUrl = photoUrls.find((url) => url && !brokenPhotos.includes(url));
 
     return (
-        <span className={`org-chart__avatar${featured ? ' org-chart__avatar--featured' : ''}`} aria-hidden="true">
+        <span className={className} aria-hidden="true">
             {photoUrl ? (
                 <img key={photoUrl} src={photoUrl} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" onError={() => setBrokenPhotos((urls) => [...urls, photoUrl])} />
             ) : person?.initials || '—'}
@@ -25,7 +25,7 @@ function displayName(name) {
     });
 }
 
-function PersonCard({ person, labels, role, groupGrade, featured = false, filtered = false }) {
+function PersonCard({ person, labels, role, groupGrade, onSelect, featured = false, filtered = false }) {
     const className = [
         'org-chart__person',
         featured && 'org-chart__person--featured',
@@ -48,11 +48,76 @@ function PersonCard({ person, labels, role, groupGrade, featured = false, filter
     );
 
     return person ? (
-        <a className={className} href={person.profileUrl}>{contents}</a>
+        <button type="button" className={className} aria-haspopup="dialog" onClick={(event) => onSelect(person, event.currentTarget)}>{contents}</button>
     ) : <div className={className}>{contents}</div>;
 }
 
-function Track({ track, labels, filtered }) {
+// Lets a long address wrap before the "@" instead of mid-word.
+function EmailText({ email }) {
+    const at = email.lastIndexOf('@');
+
+    return <>{email.slice(0, at)}<wbr />{email.slice(at)}</>;
+}
+
+function StaffCard({ selected, labels }) {
+    const dialog = useRef(null);
+    const person = selected?.person;
+
+    useEffect(() => {
+        if (!selected) return;
+
+        const element = dialog.current;
+        const trigger = selected.trigger.getBoundingClientRect();
+        element.showModal();
+        // Grow from the person that was clicked rather than from the middle of the screen.
+        element.style.transformOrigin = `${trigger.left + trigger.width / 2 - element.offsetLeft}px ${trigger.top + trigger.height / 2 - element.offsetTop}px`;
+    }, [selected]);
+
+    const [track, level] = (person?.placement ?? '').split('-');
+    const role = { head: labels.head, lead: labels.lead }[level ?? track] ?? displayName(person?.position ?? '');
+    const facts = person ? [
+        [labels.grade, person.grade || labels.ungraded],
+        [labels.short_code, person.shortCode],
+        [labels.email, <EmailText email={person.email} />, `mailto:${person.email}`],
+        [labels.phone, person.phone, `tel:${person.phone.replace(/[^\d+]/g, '')}`],
+    ].filter(([, value]) => value) : [];
+
+    return (
+        <dialog
+            ref={dialog}
+            className="org-card"
+            aria-labelledby="org-card-name"
+            onClick={(event) => event.target === dialog.current && dialog.current.close()}
+        >
+            {person && (
+                <div className="org-card__body">
+                    <button type="button" className="org-card__close" aria-label={labels.close} onClick={() => dialog.current.close()}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                    </button>
+                    <div className="org-card__top">
+                        <Avatar key={person.id} person={person} featured className="org-chart__avatar org-card__photo" />
+                        <div className="org-card__identity">
+                            <h2 id="org-card-name">{displayName(person.name)}</h2>
+                            {role && <p className="org-card__role">{role}</p>}
+                            {level && <p className="org-card__track">{labels[track]}</p>}
+                        </div>
+                    </div>
+                    <dl className="org-card__facts">
+                        {facts.map(([label, value, href]) => (
+                            <div key={label}>
+                                <dt>{label}</dt>
+                                <dd>{href ? <a href={href}>{value}</a> : value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <a className="org-card__profile theme-button-secondary" href={person.profileUrl}>{labels.view_profile}</a>
+                </div>
+            )}
+        </dialog>
+    );
+}
+
+function Track({ track, labels, filtered, onSelect }) {
     const [expanded, setExpanded] = useState(() => window.matchMedia('(min-width: 900px)').matches);
     const bodyId = `organization-track-${track.id}`;
 
@@ -78,7 +143,7 @@ function Track({ track, labels, filtered }) {
                 </button>
             </div>
             <div className="org-chart__track-lead">
-                <PersonCard person={track.lead} labels={labels} role={labels.lead} featured filtered={filtered} />
+                <PersonCard person={track.lead} labels={labels} role={labels.lead} onSelect={onSelect} featured filtered={filtered} />
             </div>
             <div id={bodyId} hidden={!expanded}>
                 {track.groups.length ? track.groups.map((group) => (
@@ -86,7 +151,7 @@ function Track({ track, labels, filtered }) {
                         <h3>{group.grade === 'ungraded' ? labels.ungraded : group.grade}</h3>
                         <ul className="org-chart__people">
                             {group.people.map((person) => (
-                                <li key={person.id}><PersonCard person={person} labels={labels} groupGrade={group.grade} /></li>
+                                <li key={person.id}><PersonCard person={person} labels={labels} groupGrade={group.grade} onSelect={onSelect} /></li>
                             ))}
                         </ul>
                     </section>
@@ -102,6 +167,8 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
     const [grade, setGrade] = useState('');
     const [status, setStatus] = useState('idle');
     const [retry, setRetry] = useState(0);
+    const [selected, setSelected] = useState(null);
+    const select = (person, trigger) => setSelected({ person, trigger });
     const query = search.trim();
     const filtersActive = Boolean(query || grade);
 
@@ -167,12 +234,14 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
 
             <div className="org-chart__tree" aria-busy={status === 'loading'}>
                 <section className="org-chart__head" aria-label={labels.head}>
-                    <PersonCard person={chart.head} labels={labels} role={labels.head} featured filtered={chart.filtered} />
+                    <PersonCard person={chart.head} labels={labels} role={labels.head} onSelect={select} featured filtered={chart.filtered} />
                 </section>
                 <div className="org-chart__tracks">
-                    {chart.tracks.map((track) => <Track track={track} labels={labels} filtered={chart.filtered} key={track.id} />)}
+                    {chart.tracks.map((track) => <Track track={track} labels={labels} filtered={chart.filtered} onSelect={select} key={track.id} />)}
                 </div>
             </div>
+
+            <StaffCard selected={selected} labels={labels} />
         </div>
     );
 }
