@@ -11,7 +11,6 @@ return [
     'tracks' => '2 trek',
     'search' => 'Cari nama atau shortcode',
     'grade' => 'Gred',
-    'short_code' => 'Kod staf',
     'all_grades' => 'Semua gred',
     'ungraded' => 'Gred belum direkodkan',
     'clear' => 'Kosongkan penapis',

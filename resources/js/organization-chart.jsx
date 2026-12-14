@@ -16,25 +16,33 @@ function Avatar({ person, featured = false }) {
     );
 }
 
-function PersonCard({ person, labels, role, featured = false, filtered = false }) {
+// Records mix "NOR AINI BINTI ALI" with "Ts. Nor Aini binti Ali"; show them all one way.
+function displayName(name) {
+    return name.replace(/\p{L}[\p{L}'’]+/gu, (word) => {
+        if (word !== word.toUpperCase() || /^(?:II|III|IV)$/.test(word)) return word;
+        if (/^(?:BIN|BINTI|BT|BTE)$/.test(word)) return word.toLowerCase();
+        return word[0] + word.slice(1).toLowerCase();
+    });
+}
+
+function PersonCard({ person, labels, role, groupGrade, featured = false, filtered = false }) {
     const className = [
         'org-chart__person',
         featured && 'org-chart__person--featured',
         filtered && person?.matches && 'org-chart__person--match',
     ].filter(Boolean).join(' ');
 
+    // Inside a grade group the heading already states the grade, so only repeat it when it adds something, e.g. "DH12 (M)".
+    const grade = groupGrade === undefined ? person?.grade || labels.ungraded : person?.grade !== groupGrade && person?.grade;
+    const details = person ? [person.shortCode, grade].filter(Boolean).join(' · ') : '';
+
     const contents = (
         <>
             <Avatar person={person} featured={featured} />
             <span className="org-chart__identity">
+                <span className="org-chart__name">{person ? displayName(person.name) : labels.not_assigned}</span>
                 {role && <span className="org-chart__role">{role}</span>}
-                <span className="org-chart__name">{person?.name || labels.not_assigned}</span>
-                {person && (
-                    <span className="org-chart__person-details">
-                        {person.shortCode && <span className="org-chart__short-code" title={labels.short_code}>{person.shortCode}</span>}
-                        <span className="org-chart__grade">{person.grade || labels.ungraded}</span>
-                    </span>
-                )}
+                {details && <span className="org-chart__person-details">{details}</span>}
             </span>
         </>
     );
@@ -55,34 +63,30 @@ function Track({ track, labels, filtered }) {
     }, [filtered, track.matches]);
 
     return (
-        <section className={`org-chart__track org-chart__track--${track.id}`} aria-labelledby={`${bodyId}-title`}>
-            <header className="org-chart__track-heading">
-                <div className="org-chart__track-title">
-                    <span className="org-chart__track-code" aria-hidden="true">{track.id.toUpperCase()}</span>
-                    <h2 id={`${bodyId}-title`}>{labels[track.id]}</h2>
-                </div>
+        <section className="org-chart__track" aria-labelledby={`${bodyId}-title`}>
+            <div className="org-chart__track-heading">
+                <h2 id={`${bodyId}-title`}>{labels[track.id]}</h2>
+                <button
+                    className="org-chart__track-toggle"
+                    type="button"
+                    aria-controls={bodyId}
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                >
+                    {labels.staff.replace(':count', filtered ? `${track.matches}/${track.total}` : track.total)}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+            </div>
+            <div className="org-chart__track-lead">
                 <PersonCard person={track.lead} labels={labels} role={labels.lead} featured filtered={filtered} />
-            </header>
-            <button
-                className="org-chart__track-toggle"
-                type="button"
-                aria-controls={bodyId}
-                aria-expanded={expanded}
-                onClick={() => setExpanded(!expanded)}
-            >
-                <span>{labels.staff.replace(':count', filtered ? `${track.matches}/${track.total}` : track.total)}</span>
-                <span className="org-chart__chevron" aria-hidden="true" />
-            </button>
-            <div id={bodyId} className="org-chart__track-body" hidden={!expanded}>
+            </div>
+            <div id={bodyId} hidden={!expanded}>
                 {track.groups.length ? track.groups.map((group) => (
                     <section className="org-chart__grade-group" key={group.grade}>
-                        <h3 className="org-chart__group-title">
-                            <span>{group.grade === 'ungraded' ? labels.ungraded : group.grade}</span>
-                            <span className="org-chart__group-count">{group.people.length}</span>
-                        </h3>
+                        <h3>{group.grade === 'ungraded' ? labels.ungraded : group.grade}</h3>
                         <ul className="org-chart__people">
                             {group.people.map((person) => (
-                                <li key={person.id}><PersonCard person={person} labels={labels} /></li>
+                                <li key={person.id}><PersonCard person={person} labels={labels} groupGrade={group.grade} /></li>
                             ))}
                         </ul>
                     </section>
@@ -138,43 +142,33 @@ function OrganizationChart({ initialChart, labels, endpoint }) {
 
     return (
         <div className="org-chart">
-            <header className="org-chart__masthead">
-                <h1>{labels.title}</h1>
-                <div className="org-chart__metrics">
-                    <span>{labels.staff.replace(':count', initialChart.total)}</span>
-                    <span>{labels.tracks}</span>
-                </div>
-            </header>
-
             <div className="org-chart__filters" role="search">
                 <label className="org-chart__search">
-                    <span className="org-chart__search-icon" aria-hidden="true" />
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
                     <span className="org-chart__sr-only">{labels.search}</span>
-                    <input type="search" value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} placeholder={labels.search} />
+                    <input type="search" className="org-chart__field" value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} placeholder={labels.search} />
                 </label>
-                <label className="org-chart__select">
+                <label>
                     <span className="org-chart__sr-only">{labels.grade}</span>
-                    <select value={grade} onChange={(event) => setGrade(event.target.value)}>
+                    <select className="org-chart__field org-chart__field--select" value={grade} onChange={(event) => setGrade(event.target.value)}>
                         <option value="">{labels.all_grades}</option>
                         {initialChart.grades.map((value) => (
                             <option value={value} key={value}>{value === 'ungraded' ? labels.ungraded : value}</option>
                         ))}
                     </select>
-                    <span className="org-chart__chevron" aria-hidden="true" />
                 </label>
                 {filtersActive && <button type="button" className="org-chart__text-button" onClick={() => { setSearch(''); setGrade(''); }}>{labels.clear}</button>}
-            </div>
-            <div className="org-chart__filter-status" role="status" aria-live="polite">
-                {status === 'loading' ? labels.loading : status === 'error' ? (
-                    <>{labels.load_error} <button type="button" className="org-chart__text-button" onClick={() => setRetry(retry + 1)}>{labels.retry}</button></>
-                ) : resultMessage}
+                <div className="org-chart__filter-status" role="status" aria-live="polite">
+                    {status === 'loading' ? labels.loading : status === 'error' ? (
+                        <>{labels.load_error} <button type="button" className="org-chart__text-button" onClick={() => setRetry(retry + 1)}>{labels.retry}</button></>
+                    ) : resultMessage}
+                </div>
             </div>
 
             <div className="org-chart__tree" aria-busy={status === 'loading'}>
                 <section className="org-chart__head" aria-label={labels.head}>
                     <PersonCard person={chart.head} labels={labels} role={labels.head} featured filtered={chart.filtered} />
                 </section>
-                <div className="org-chart__connector" aria-hidden="true"><span /><span /><span /></div>
                 <div className="org-chart__tracks">
                     {chart.tracks.map((track) => <Track track={track} labels={labels} filtered={chart.filtered} key={track.id} />)}
                 </div>

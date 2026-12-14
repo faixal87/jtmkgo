@@ -1,162 +1,86 @@
-#organization-chart {
-    container: org-workspace / inline-size;
-}
-
+/* Every colour comes from the theme tokens in app.css, so the chart follows the user's theme. */
 .org-chart {
-    --org-background: #081322;
-    --org-surface: #0d1b2c;
-    --org-text: #eff7ff;
-    --org-muted: #a6b9cd;
-    --org-border: #26394d;
-    --org-accent: #78e4eb;
-    --org-accent-rgb: 120, 228, 235;
-    --org-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    position: relative;
-    isolation: isolate;
-    max-width: 1480px;
-    margin-inline: auto;
-    padding: clamp(1rem, 3.4cqw, 3rem);
-    border: 1px solid #22364b;
-    border-radius: 1.5rem;
-    background: var(--org-background);
-    color: var(--org-text);
-    box-shadow: 0 18px 44px #07111c20;
+    --org-line: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+    --org-gap: 1.5rem;
+    --org-drop: 1.5rem;
+    container: org-chart / inline-size;
+    color: var(--color-text);
 }
 
-.org-chart::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 auto;
-    height: 25rem;
-    border-radius: inherit;
-    background:
-        radial-gradient(ellipse at 82% 0%, #34418e66, transparent 60%),
-        radial-gradient(ellipse at 11% 42%, #115d705c, transparent 61%),
-        linear-gradient(#8bd4f314 1px, transparent 1px) 50% 0 / 34px 34px,
-        linear-gradient(90deg, #8bd4f314 1px, transparent 1px) 50% 0 / 34px 34px;
-    mask-image: linear-gradient(black, transparent);
-    pointer-events: none;
-    content: '';
+.theme-dark .org-chart {
+    color-scheme: dark;
 }
 
-.org-chart__masthead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.4rem;
+.org-chart :is(a, input, select, button):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
 }
 
-.org-chart__masthead h1 {
-    max-width: 18ch;
-    font-weight: 700;
-    font-size: clamp(1.9rem, 4.65cqw, 4.15rem);
-    line-height: 1.02;
-    letter-spacing: -.058em;
-    text-wrap: balance;
-}
-
-.org-chart__metrics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    color: var(--org-muted);
-    font: 600 .73rem/1.2 var(--org-mono);
-}
-
-.org-chart__metrics span {
-    padding: .48rem .66rem;
-    border: 1px solid #3c5572;
-    border-radius: .46rem;
-    background: #101e31cc;
-}
-
+/* Toolbar */
 .org-chart__filters {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .6rem;
-}
-
-.org-chart__search,
-.org-chart__select {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-width: 0;
+    gap: .5rem .75rem;
+    margin-bottom: 2rem;
 }
 
 .org-chart__search {
-    flex: 1 1 15rem;
-    max-width: 28rem;
+    position: relative;
+    flex: 1 1 14rem;
+    max-width: 22rem;
 }
 
-.org-chart__search input,
-.org-chart__select select {
+.org-chart__search svg {
+    position: absolute;
+    top: 50%;
+    left: .75rem;
+    width: 1rem;
+    height: 1rem;
+    translate: 0 -50%;
+    color: var(--color-muted);
+    pointer-events: none;
+}
+
+.org-chart .org-chart__field {
     width: 100%;
-    min-height: 2.75rem;
-    margin: 0;
-    border: 1px solid #36506a;
-    border-radius: .62rem;
-    background: #0a1728;
-    color: var(--org-text);
-    font-family: inherit;
+    height: 2.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: .5rem;
+    background-color: var(--color-surface);
+    color: var(--color-text);
     font-size: .875rem;
-    font-weight: 500;
-    line-height: 1.2;
-    color-scheme: dark;
+    box-shadow: none;
 }
 
-.org-chart__search input {
-    padding-inline: 2.45rem .65rem;
+.org-chart .org-chart__field:focus {
+    border-color: var(--color-accent);
+    outline-offset: -1px;
 }
 
-.org-chart__search input::placeholder {
-    color: var(--org-muted);
-}
-
-.org-chart__search-icon {
-    position: absolute;
-    left: .94rem;
-    width: .73rem;
-    height: .73rem;
-    border: 1.5px solid var(--org-accent);
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.org-chart__search-icon::after {
-    position: absolute;
-    right: -.29rem;
-    bottom: -.13rem;
-    width: .35rem;
-    height: 1.5px;
-    transform: rotate(46deg);
-    background: var(--org-accent);
-    content: '';
-}
-
-.org-chart__select select {
-    min-width: 9rem;
-    padding-inline: .75rem 2rem;
+.org-chart__field::-webkit-search-cancel-button {
     appearance: none;
-    background-image: none;
 }
 
-.org-chart__select .org-chart__chevron {
-    position: absolute;
-    right: .85rem;
-    pointer-events: none;
+.org-chart .org-chart__field::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+}
+
+.org-chart__search .org-chart__field {
+    padding-left: 2.25rem;
+}
+
+.org-chart .org-chart__field--select {
+    width: auto;
 }
 
 .org-chart__text-button {
-    padding: .26rem .18rem;
-    border-radius: .2rem;
-    color: var(--org-accent);
-    font-size: .8rem;
-    font-weight: 600;
-    text-underline-offset: .22rem;
+    border-radius: .25rem;
+    color: var(--color-accent-text);
+    font-size: .875rem;
+    font-weight: 500;
+    text-underline-offset: .2rem;
 }
 
 .org-chart__text-button:hover {
@@ -164,360 +88,248 @@
 }
 
 .org-chart__filter-status {
-    min-height: 1.7rem;
-    padding-block: .25rem;
-    color: var(--org-muted);
-    font-size: .8rem;
+    color: var(--color-muted);
+    font-size: .875rem;
 }
 
-.org-chart :is(a, input, select, button):focus-visible {
-    z-index: 1;
-    outline: 2px solid var(--org-accent);
-    outline-offset: 2px;
-}
-
+/* Tree and connectors */
 .org-chart__tree {
-    margin-top: .2rem;
+    transition: opacity .15s;
+}
+
+.org-chart__tree[aria-busy='true'] {
+    opacity: .55;
 }
 
 .org-chart__head {
     position: relative;
-    width: min(100%, 29rem);
-    margin-inline: auto;
-    border-radius: 1rem;
-    background: linear-gradient(125deg, #1b3c55, #14263f 60%, #202d50);
-    box-shadow: 0 12px 44px #040b185c, 0 0 40px #69dbef13;
-    animation: org-enter .45s ease-out both;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto calc(var(--org-drop) * 2);
+    border: 1px solid var(--org-line);
+    border-radius: .75rem;
+    background: var(--color-accent-soft);
 }
 
-.org-chart__head .org-chart__person {
-    padding: clamp(1rem, 2.4cqw, 1.7rem);
-    border: 1px solid #5b9ead;
-    border-radius: inherit;
-    background: transparent;
-}
-
-.org-chart__head .org-chart__name {
-    font-size: clamp(1.12rem, 2cqw, 1.52rem);
-}
-
-.org-chart__head .org-chart__avatar {
-    width: clamp(3.6rem, 8.2cqw, 5.45rem);
-    height: clamp(4.1rem, 9.4cqw, 6.25rem);
-}
-
-.org-chart__connector {
-    position: relative;
-    height: 3.45rem;
-}
-
-.org-chart__connector::before {
+.org-chart__head::after {
     position: absolute;
-    top: 0;
+    top: 100%;
     left: 50%;
-    height: 48%;
-    border-left: 1px solid #73c9db;
-    transform-origin: top;
-    animation: org-stem .32s .24s ease-out both;
+    height: calc(var(--org-drop) + 2px);
+    border-left: 1px solid var(--org-line);
     content: '';
-}
-
-.org-chart__connector span {
-    position: absolute;
-    top: 48%;
-    height: 52%;
-    border-top: 1px solid;
-}
-
-.org-chart__connector span:nth-child(1) {
-    right: 50%;
-    left: 25%;
-    border-left: 1px solid;
-    border-radius: .72rem 0 0;
-    color: #73c9db;
-    animation: org-branch-left .38s .49s ease-out both;
-}
-
-.org-chart__connector span:nth-child(2) {
-    right: 25%;
-    left: 50%;
-    border-right: 1px solid;
-    border-radius: 0 .72rem 0 0;
-    color: #a79aff;
-    animation: org-branch-right .38s .49s ease-out both;
-}
-
-.org-chart__connector span:nth-child(3) {
-    left: 50%;
-    width: .38rem;
-    height: .38rem;
-    border: 0;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    background: #bbf8ff;
-    box-shadow: 0 0 .6rem #8cebf7;
-    animation: org-fade .28s .49s ease-out both;
 }
 
 .org-chart__tracks {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: clamp(.9rem, 2.1cqw, 1.65rem);
+    gap: var(--org-gap);
 }
 
 .org-chart__track {
+    position: relative;
     container: org-track / inline-size;
-    --org-accent: #78e4eb;
-    --org-accent-rgb: 120, 228, 235;
-    --org-track-top: #16384b;
-    min-width: 0;
-    border: 1px solid var(--org-border);
-    border-top-color: rgba(var(--org-accent-rgb), .69);
-    border-radius: 1rem;
-    background: var(--org-surface);
-    animation: org-enter .42s .55s ease-out both;
+    border: 1px solid var(--color-border);
+    border-radius: .75rem;
+    background: var(--color-surface);
 }
 
-.org-chart__track--web {
-    --org-accent: #c1b6ff;
-    --org-accent-rgb: 193, 182, 255;
-    --org-track-top: #292b50;
-    animation-delay: .65s;
+.org-chart__track::before {
+    position: absolute;
+    bottom: 100%;
+    height: var(--org-drop);
+    border: 0 solid var(--org-line);
+    border-top-width: 1px;
+    pointer-events: none;
+    content: '';
 }
 
+.org-chart__track:first-child::before {
+    right: calc(var(--org-gap) / -2 - 1px);
+    left: 50%;
+    border-left-width: 1px;
+    border-top-left-radius: .5rem;
+}
+
+.org-chart__track:last-child::before {
+    right: 50%;
+    left: calc(var(--org-gap) / -2 - 1px);
+    border-right-width: 1px;
+    border-top-right-radius: .5rem;
+}
+
+/* Track card */
 .org-chart__track-heading {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: space-between;
-    gap: .85rem;
-    min-height: 10rem;
-    padding: clamp(.75rem, 4cqw, 1.25rem);
-    border-radius: .94rem .94rem 0 0;
-    background: linear-gradient(145deg, var(--org-track-top), transparent 86%);
+    gap: 1rem;
+    padding: 1rem 1.25rem .25rem;
 }
 
-.org-chart__track-title {
-    display: flex;
+.org-chart__track-heading h2 {
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.org-chart__track-toggle {
+    display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: .65rem;
-    min-height: 2.7rem;
+    gap: .375rem;
+    min-height: 2rem;
+    margin-right: -.5rem;
+    padding-inline: .5rem;
+    border-radius: .375rem;
+    color: var(--color-muted);
+    font-size: .8125rem;
+    transition: background-color .15s, color .15s;
 }
 
-.org-chart__track-code {
+.org-chart__track-toggle:hover {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+}
+
+.org-chart__track-toggle svg {
+    width: 1rem;
+    height: 1rem;
+    transition: rotate .2s;
+}
+
+.org-chart__track-toggle[aria-expanded='true'] svg {
+    rotate: 180deg;
+}
+
+.org-chart__track-lead {
+    padding: .25rem .625rem .75rem;
+}
+
+.org-chart__grade-group {
     display: grid;
-    place-items: center;
-    align-self: start;
-    flex: 0 0 2.85rem;
-    min-height: 2.2rem;
-    border: 1px solid rgba(var(--org-accent-rgb), .42);
-    border-radius: .48rem;
-    background: rgba(var(--org-accent-rgb), .09);
-    color: var(--org-accent);
-    font: 700 .75rem/1 var(--org-mono);
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    margin-inline: 1.25rem;
+    padding-block: .5rem;
+    border-top: 1px solid var(--color-border);
 }
 
-.org-chart__track-title h2 {
-    min-width: 0;
-    font-size: clamp(1.08rem, 4.4cqw, 1.5rem);
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: -.027em;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
+.org-chart__grade-group h3 {
+    padding-block: .8125rem;
+    color: var(--color-muted);
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.35;
 }
 
+.org-chart__people {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-right: -.625rem;
+}
+
+.org-chart__empty {
+    margin-inline: 1.25rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-muted);
+    font-size: .875rem;
+}
+
+/* Person */
 .org-chart__person {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: .59rem;
-    min-height: 100%;
-    padding: .64rem;
-    border: 1px solid var(--org-border);
-    border-radius: .66rem;
-    background: #101e30;
-    text-decoration: none;
-    transition: border-color .16s, background-color .16s, box-shadow .16s;
+    gap: .625rem;
+    height: 100%;
+    padding: .4375rem .625rem;
+    border-radius: .5rem;
+    transition: background-color .15s;
 }
 
 a.org-chart__person:hover,
-.org-chart__person.org-chart__person--match {
-    border-color: rgba(var(--org-accent-rgb), .64);
-    background-color: #172b40;
-    box-shadow: 0 0 0 1px rgba(var(--org-accent-rgb), .15);
+.org-chart__track .org-chart__person--match {
+    background: var(--color-accent-soft);
 }
 
 .org-chart__person--featured {
-    gap: .9rem;
-    min-height: 0;
-    padding: .78rem;
-    border-color: rgba(var(--org-accent-rgb), .27);
+    gap: .875rem;
+    height: auto;
+    padding: .625rem;
+}
+
+.org-chart__head .org-chart__person {
+    padding: .875rem 1.5rem .875rem .875rem;
+    border-radius: inherit;
 }
 
 .org-chart__avatar {
     display: grid;
-    flex: 0 0 auto;
+    flex: none;
     place-items: center;
-    width: 2.75rem;
-    height: 3.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
     overflow: hidden;
-    border: 1px solid rgba(var(--org-accent-rgb), .36);
-    border-radius: .52rem;
-    background: rgba(var(--org-accent-rgb), .1);
-    color: var(--org-accent);
-    font: 700 .77rem/1 var(--org-mono);
+    border-radius: 50%;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+    font-size: .75rem;
+    font-weight: 600;
 }
 
 .org-chart__avatar--featured {
-    width: 3.55rem;
-    height: 4.15rem;
-    border-radius: .7rem;
-    font-size: .93rem;
+    width: 3rem;
+    height: 3rem;
+    font-size: .875rem;
+}
+
+.org-chart__head .org-chart__avatar {
+    width: 4rem;
+    height: 4rem;
+    background: var(--color-surface);
+    font-size: 1rem;
 }
 
 .org-chart__avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 32%;
+    object-position: center 25%;
 }
 
 .org-chart__identity {
     display: grid;
-    justify-items: start;
-    align-content: center;
-    gap: .27rem;
+    gap: .125rem;
     min-width: 0;
 }
 
-.org-chart__role {
-    color: var(--org-accent);
-    font: 700 .66rem/1.25 var(--org-mono);
-    letter-spacing: .055em;
-    text-transform: uppercase;
-}
-
 .org-chart__name {
-    color: var(--org-text);
-    font-size: .77rem;
-    font-weight: 600;
-    line-height: 1.31;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
 .org-chart__person--featured .org-chart__name {
-    font-size: .99rem;
-    font-weight: 700;
-    letter-spacing: -.02em;
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
+.org-chart__head .org-chart__name {
+    font-size: 1.0625rem;
+}
+
+.org-chart__role {
+    color: var(--color-accent-text);
+    font-size: .8125rem;
+    line-height: 1.35;
 }
 
 .org-chart__person-details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .28rem;
-}
-
-.org-chart__grade,
-.org-chart__short-code {
-    padding: .16rem .37rem;
-    border-radius: .32rem;
-    font: 600 .66rem/1.1 var(--org-mono);
-}
-
-.org-chart__grade {
-    border: 1px solid var(--org-border);
-    color: var(--org-muted);
-}
-
-.org-chart__short-code {
-    border: 1px solid rgba(var(--org-accent-rgb), .36);
-    background: rgba(var(--org-accent-rgb), .09);
-    color: var(--org-accent);
-}
-
-.org-chart__track-toggle {
-    display: flex;
-    width: 100%;
-    min-height: 2.8rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: .65rem;
-    padding: .55rem clamp(.75rem, 4cqw, 1.25rem);
-    border-block: 1px solid var(--org-border);
-    background: #132237;
-    color: var(--org-accent);
-    font: 700 .76rem/1.2 var(--org-mono);
-    text-align: left;
-    transition: background-color .16s;
-}
-
-.org-chart__track-toggle:hover {
-    background-color: #1b3047;
-}
-
-.org-chart__track-toggle[aria-expanded='false'] {
-    border-bottom: 0;
-    border-radius: 0 0 .94rem .94rem;
-}
-
-.org-chart__chevron {
-    display: block;
-    width: .5rem;
-    height: .5rem;
-    border-right: 1.7px solid currentColor;
-    border-bottom: 1.7px solid currentColor;
-    transform: translateY(-.07rem) rotate(45deg);
-    transition: transform .2s;
-}
-
-.org-chart__track-toggle[aria-expanded='true'] .org-chart__chevron {
-    transform: translateY(.07rem) rotate(225deg);
-}
-
-.org-chart__track-body {
-    padding: .95rem clamp(.75rem, 4cqw, 1.25rem) 1.2rem;
-    animation: org-enter .23s ease-out both;
-}
-
-.org-chart__grade-group + .org-chart__grade-group {
-    margin-top: .95rem;
-}
-
-.org-chart__group-title {
-    display: flex;
-    align-items: center;
-    gap: .55rem;
-    margin-bottom: .49rem;
-    color: var(--org-accent);
-    font: 700 .78rem/1.1 var(--org-mono);
-}
-
-.org-chart__group-title::after {
-    flex: 1;
-    height: 1px;
-    background: var(--org-border);
-    content: '';
-}
-
-.org-chart__group-count {
-    color: var(--org-muted);
-    font-size: .68rem;
-    font-weight: 500;
-}
-
-.org-chart__people {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: .44rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.org-chart__empty {
-    color: var(--org-muted);
-    font-size: .86rem;
+    color: var(--color-muted);
+    font-size: .75rem;
+    line-height: 1.35;
 }
 
 .org-chart__sr-only {
@@ -529,85 +341,74 @@ a.org-chart__person:hover,
     white-space: nowrap;
 }
 
-@container org-track (min-width: 440px) {
+/* Narrow track: grade label sits above its people */
+@container org-track (max-width: 460px) {
+    .org-chart__grade-group {
+        grid-template-columns: minmax(0, 1fr);
+        padding-block: .75rem .5rem;
+    }
+
+    .org-chart__grade-group h3 {
+        padding-block: 0 .25rem;
+    }
+
     .org-chart__people {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-left: -.625rem;
     }
 }
 
-@container org-workspace (max-width: 730px) {
+@container org-track (max-width: 380px) {
+    .org-chart__people {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Narrow page: tracks stack and hang off a rail on the left */
+@container org-chart (max-width: 720px) {
     .org-chart__head {
-        margin-inline: 0;
+        width: auto;
+        margin-bottom: 1rem;
     }
 
-    .org-chart__connector {
-        height: 1.3rem;
-    }
-
-    .org-chart__connector::before {
-        left: .5rem;
-        height: 100%;
-    }
-
-    .org-chart__connector span {
+    .org-chart__head::after {
         display: none;
     }
 
     .org-chart__tracks {
         grid-template-columns: minmax(0, 1fr);
-        margin-left: .5rem;
-        padding-left: .65rem;
-        border-left: 1px solid #528a9f;
+        gap: 1rem;
+        padding-left: 1.5rem;
     }
 
-    .org-chart__track {
-        position: relative;
-    }
-
-    .org-chart__track::before {
-        position: absolute;
-        top: 1.25rem;
+    .org-chart__track:is(:first-child, :last-child)::before {
+        top: calc(-1rem - 1px);
         right: 100%;
-        width: .68rem;
-        border-top: 1px solid var(--org-accent);
+        bottom: auto;
+        left: -.8125rem;
+        height: calc(3rem + 1px);
+        border-width: 0 0 1px 1px;
+        border-radius: 0 0 0 .5rem;
+    }
+
+    .org-chart__track:first-child::after {
+        position: absolute;
+        top: 0;
+        bottom: calc(-1rem - 1px);
+        left: -.8125rem;
+        border-left: 1px solid var(--org-line);
         content: '';
     }
+}
 
-    .org-chart__track-heading {
-        min-height: auto;
+@container org-chart (max-width: 480px) {
+    .org-chart__search {
+        flex-basis: 100%;
+        max-width: none;
     }
-}
-
-@keyframes org-enter {
-    from { opacity: 0; translate: 0 .45rem; }
-    to { opacity: 1; translate: 0; }
-}
-
-@keyframes org-stem {
-    from { transform: scaleY(0); }
-    to { transform: scaleY(1); }
-}
-
-@keyframes org-branch-left {
-    from { clip-path: inset(0 0 0 100%); }
-    to { clip-path: inset(0); }
-}
-
-@keyframes org-branch-right {
-    from { clip-path: inset(0 100% 0 0); }
-    to { clip-path: inset(0); }
-}
-
-@keyframes org-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .org-chart *,
-    .org-chart *::before,
-    .org-chart *::after {
-        animation: none;
+    .org-chart * {
         transition: none;
     }
 }

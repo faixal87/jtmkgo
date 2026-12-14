@@ -11,7 +11,6 @@ return [
     'tracks' => '2 tracks',
     'search' => 'Search by name or short code',
     'grade' => 'Grade',
-    'short_code' => 'Staff short code',
     'all_grades' => 'All grades',
     'ungraded' => 'Grade not recorded',
     'clear' => 'Clear filters',
