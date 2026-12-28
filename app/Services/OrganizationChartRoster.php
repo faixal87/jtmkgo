@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class OrganizationChartRoster
 {
@@ -52,6 +54,14 @@ class OrganizationChartRoster
             'MUHAMMAD IRSYAD FAHMI BIN FADHIL',
         ],
     ];
+
+    /** @return Collection<int, string> */
+    public function placements(Collection $staff): Collection
+    {
+        return Schema::hasTable('organization_chart_assignments')
+            ? DB::table('organization_chart_assignments')->pluck('placement', 'user_id')
+            : $this->initialPlacements($staff);
+    }
 
     /** @return Collection<int, string> */
     public function initialPlacements(Collection $staff): Collection

@@ -26,8 +26,8 @@ class OrganizationChartCustomization
             'head' => 'Ketua Jabatan',
             'sad-lead', 'web-lead' => 'Ketua Program',
             default => match ($this->gradeGroup($grade)) {
-                'DH12', 'DH10' => 'Pensyarah Utama',
-                'DH13', 'DH14' => 'Pensyarah Kanan',
+                'DH12', 'DH10' => 'Pensyarah Kanan',
+                'DH13', 'DH14' => 'Pensyarah Utama',
                 'DH9' => 'Pensyarah',
                 default => trim((string) $position) ?: 'Pensyarah',
             },

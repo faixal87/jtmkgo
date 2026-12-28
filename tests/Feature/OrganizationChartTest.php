@@ -15,6 +15,7 @@ use App\Modules\PhotoRepository\Models\MediaPhoto;
 use App\Modules\PhotoRepository\Models\MediaProfile;
 use App\Services\OrganizationChartCustomization;
 use App\Support\AnnouncementTemplates;
+use App\Support\BrandingSettings;
 use App\Support\MailSettings;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,6 +78,99 @@ class OrganizationChartTest extends TestCase
 
         $pending = User::factory()->create(['account_status' => 'pending']);
         $this->actingAs($pending)->get($url)->assertRedirect(route('pending-approval'));
+    }
+
+    public function test_the_public_chart_lists_grades_in_order_and_only_official_contacts(): void
+    {
+        $senior = User::factory()->create([
+            'account_status' => 'approved',
+            'name' => 'Zahra Senior',
+            'grade' => 'DH13(M)',
+            'email' => 'zahra@polimas.edu.my',
+        ]);
+        $junior = User::factory()->create([
+            'account_status' => 'approved',
+            'name' => 'Amin Junior',
+            'grade' => 'DH9',
+            'email' => 'amin@example.com',
+        ]);
+        $pending = User::factory()->create([
+            'account_status' => 'pending',
+            'name' => 'Pending Staff',
+            'email' => 'pending@polimas.edu.my',
+        ]);
+        DB::table('organization_chart_assignments')->insert([
+            ['user_id' => $senior->id, 'placement' => 'sad-staff'],
+            ['user_id' => $junior->id, 'placement' => 'sad-staff'],
+            ['user_id' => $pending->id, 'placement' => 'sad-staff'],
+        ]);
+
+        $this->withoutVite()->get(route('landing'))
+            ->assertOk()
+            ->assertSeeInOrder(['DH13 (M)', 'Amin Junior', 'DH9'])
+            ->assertSee('mailto:zahra@polimas.edu.my')
+            ->assertDontSee($junior->email)
+            ->assertDontSee($pending->name)
+            ->assertDontSee($pending->email);
+    }
+
+    public function test_the_public_chart_tidies_names_and_supports_staff_search(): void
+    {
+        $graded = User::factory()->create(['account_status' => 'approved', 'name' => 'Ts.NOORAZA', 'grade' => 'DH13']);
+        $ungraded = User::factory()->create(['account_status' => 'approved', 'name' => 'TS. ABDUL', 'grade' => null, 'position' => 'PENSYARAH']);
+        DB::table('organization_chart_assignments')->insert([
+            ['user_id' => $graded->id, 'placement' => 'sad-staff'],
+            ['user_id' => $ungraded->id, 'placement' => 'sad-staff'],
+        ]);
+
+        $response = $this->withoutVite()->get(route('landing'))
+            ->assertOk()
+            ->assertSee('data-filter-text="Ts. NOORAZA Principal Lecturer DH13"', false)
+            ->assertSee('Ts. ABDUL')
+            ->assertDontSee('PENSYARAH');
+
+        // Each track shows the same grade rows; the card does not repeat an unknown grade.
+        $this->assertSame(2, substr_count($response->getContent(), 'Grade not set'));
+        $this->assertSame(2, substr_count($response->getContent(), 'No staff</p>'));
+        $response->assertDontSee('grade-unknown');
+        $this->assertSame('Ts.NOORAZA', $graded->fresh()->name);
+    }
+
+    public function test_the_public_chart_uses_the_configured_card_colors_and_shows_emails(): void
+    {
+        $graded = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH12', 'email' => 'graded@polimas.edu.my']);
+        $custom = User::factory()->create(['account_status' => 'approved', 'grade' => 'DH12']);
+        DB::table('organization_chart_assignments')->insert([
+            ['user_id' => $graded->id, 'placement' => 'sad-staff'],
+            ['user_id' => $custom->id, 'placement' => 'sad-staff'],
+        ]);
+        Setting::create(['setting_key' => OrganizationChartCustomization::KEY, 'setting_value' => json_encode([
+            'appearance' => ['grades' => ['DH12' => ['backgroundColor' => '#38c2f0']]],
+            'people' => [$custom->id => ['backgroundColor' => 'red;}', 'cardColor' => '#14234c']],
+        ])]);
+
+        $response = $this->withoutVite()->get(route('landing'))
+            ->assertOk()
+            ->assertSee('style="--accent:#38c2f0"', false)
+            ->assertSee('data-person-open', false)
+            ->assertSee('style="--card-bg:#14234c;--card-ink:#ffffff"', false)
+            ->assertDontSee('red;}', false)
+            ->assertSee('href="mailto:graded@polimas.edu.my"', false)
+            ->assertDontSee('class="person-contact"', false);
+        $this->assertMatchesRegularExpression('/<h3\s+style="--accent:#38c2f0"\s*>DH12</', $response->getContent());
+    }
+
+    public function test_the_landing_page_uses_branding_logos_with_a_wordmark_fallback(): void
+    {
+        $this->withoutVite()->get(route('landing'))->assertOk()->assertSee('<small>POLIMAS</small>', false);
+
+        app(BrandingSettings::class)->update(['landing_page_logo_1' => 'branding/logo.png', 'system_title' => 'Portal Ujian']);
+
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee(asset('storage/branding/logo.png'))
+            ->assertSee('<title>Portal Ujian', false)
+            ->assertDontSee('<small>POLIMAS</small>', false);
     }
 
     public function test_the_chart_uses_current_staff_data_and_preserves_leadership_during_filtering(): void
@@ -387,7 +481,7 @@ class OrganizationChartTest extends TestCase
     public function test_print_positions_follow_requested_grades_and_preserve_profile_positions(): void
     {
         $viewer = User::factory()->create(['account_status' => 'approved']);
-        $grades = ['DH12' => 'Pensyarah Utama', 'DH10' => 'Pensyarah Utama', 'DH13 (M)' => 'Pensyarah Kanan', 'DH14' => 'Pensyarah Kanan', 'DH9' => 'Pensyarah'];
+        $grades = ['DH12' => 'Pensyarah Kanan', 'DH10' => 'Pensyarah Kanan', 'DH13 (M)' => 'Pensyarah Utama', 'DH14' => 'Pensyarah Utama', 'DH9' => 'Pensyarah'];
         foreach ($grades as $grade => $role) {
             $person = User::factory()->create(['account_status' => 'approved', 'grade' => $grade, 'position' => 'Original position']);
             DB::table('organization_chart_assignments')->insert(['user_id' => $person->id, 'placement' => 'sad-staff']);

@@ -9,7 +9,6 @@ use App\Services\StaffPortraits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -21,15 +20,11 @@ class OrganizationChartController extends Controller
     {
         $canCustomize = $customization->canCustomize($request->user());
         $settings = $customization->settings();
-        $placements = Schema::hasTable('organization_chart_assignments')
-            ? DB::table('organization_chart_assignments')->pluck('placement', 'user_id')
-            : null;
-
         $staff = User::query()
             ->approvedStaff()
             ->get(['id', 'name', 'email', 'phone', 'position', 'grade', 'staff_short_code', 'profile_photo']);
 
-        $placements ??= $roster->initialPlacements($staff);
+        $placements = $roster->placements($staff);
         $available = $canCustomize ? $staff->reject(fn (User $person) => $placements->has($person->id))
             ->map(fn (User $person) => ['id' => $person->id, 'name' => $person->name])->sortBy('name')->values() : [];
         $staff = $staff->filter(fn (User $person) => $placements->has($person->id));

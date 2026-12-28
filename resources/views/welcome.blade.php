@@ -1,76 +1,101 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f0f4ff">
+    <meta name="description" content="JTMK POLIMAS offers the Diploma in Information Technology (DIT) with tracks in Software Application Development and Web Design. Meet our staff, find academic advisors and browse subjects.">
+    <title>{{ $systemTitle }} · JTMK POLIMAS</title>
+    @include('layouts.partials.favicon')
+    @vite(['resources/css/landing.css', 'resources/js/landing.js'])
+</head>
+<body>
+    <a class="skip-link" href="#content">Skip to content</a>
 
-        <title>{{ app(\App\Support\BrandingSettings::class)->get('system_title') ?? 'JTMK Go!' }}</title>
+    <header class="site-header">
+        <div class="landing-wrap header-layout">
+            <a class="wordmark" href="{{ route('landing') }}" aria-label="{{ $systemTitle }}, home">
+                @forelse ($logos as $logo)
+                    <img class="brand-logo brand-logo-{{ $logoSize }}" src="{{ $logo }}" alt="{{ $systemTitle }}">
+                @empty
+                    <span>JTMK<span>Go</span></span>
+                    <small>POLIMAS</small>
+                @endforelse
+            </a>
+            <a class="primary-link" href="{{ auth()->check() ? route('dashboard') : route('login') }}">
+                {{ auth()->check() ? 'Dashboard' : 'Log in' }}
+            </a>
+        </div>
+    </header>
 
-        @include('layouts.partials.favicon')
-
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
-
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    </head>
-    @php
-        $branding = app(\App\Support\BrandingSettings::class);
-        $brandingSettings = $branding->all();
-        $landingLogos = collect([
-            $branding->asset($brandingSettings['landing_page_logo_1'] ?? null),
-            $branding->asset($brandingSettings['landing_page_logo_2'] ?? null),
-        ])->filter();
-        $logoSize = $brandingSettings['landing_logo_size'] ?? $brandingSettings['logo_size'] ?? 'medium';
-        $theme = match ($brandingSettings['default_theme'] ?? 'default') {
-            'blue' => 'blue',
-            'dark' => 'dark',
-            'purple-matcha' => 'purple-matcha',
-            default => 'default',
-        };
-    @endphp
-    <body class="theme-{{ $theme }} bg-[var(--color-page)] font-sans text-[var(--color-text)] antialiased" data-theme="{{ $theme }}">
-        <main class="jtmk-login-shell flex min-h-screen flex-col px-4 py-8 sm:px-6 lg:px-8">
-            <div class="flex justify-end pb-4">
-                <x-language-switcher compact />
+    <main id="content">
+        <div class="hero-band">
+            <div class="landing-wrap hero">
+                <div>
+                    <p class="department">Department of Information and Communication Technology</p>
+                    <h1>JTMK <span>POLIMAS</span></h1>
+                    <p class="intro-description">The Diploma in Information Technology (DIT) provides hands-on training in computing, from programming to platform technologies. Students gain the technical and soft skills to adapt to new technologies and build careers across the ICT sector.</p>
+                    <p class="tracks-intro">JTMK offers two tracks</p>
+                    <ul class="programme-tracks" aria-label="DIT tracks">
+                        <li>
+                            <strong>Software Application Development</strong>
+                            <span>Design, build and maintain applications, from databases to full-stack systems.</span>
+                        </li>
+                        <li>
+                            <strong>Web Design</strong>
+                            <span>Create engaging websites with interface design, multimedia and content management.</span>
+                        </li>
+                    </ul>
+                </div>
+                @if ($academic['semester'])
+                    <aside class="session-card" aria-label="Current semester summary">
+                        <p class="session-caption">Current semester</p>
+                        <p class="session-name">{{ $academic['semester'] }}</p>
+                        <dl class="session-data">
+                            <div><dt>Staff members</dt><dd>{{ $organization['count'] }}</dd></div>
+                            <div><dt>Classes</dt><dd>{{ $academic['classCount'] }}</dd></div>
+                        </dl>
+                    </aside>
+                @endif
             </div>
+        </div>
 
-            <div class="flex flex-1 items-center justify-center">
-                <section class="w-full max-w-md">
-                    @if ($landingLogos->isNotEmpty())
-                        <div class="mb-8 flex flex-wrap items-center justify-center gap-5">
-                            @foreach ($landingLogos as $logo)
-                                <x-branding-logo :src="$logo" :alt="($brandingSettings['system_title'] ?? 'JTMK Go!').' logo'" :size="$logoSize" context="login" />
-                            @endforeach
-                        </div>
-                    @endif
+        <div class="landing-wrap workspace">
+            <nav class="page-tabs" aria-label="JTMK information" data-landing-tabs>
+                <a id="tab-organization" href="#organization">
+                    <span class="tab-label">Our People</span>
+                </a>
+                <a id="tab-advisors" href="#advisors">
+                    <span class="tab-label">Academic Advisors</span>
+                </a>
+                <a id="tab-subjects" href="#subjects">
+                    <span class="tab-label">Subjects Offered</span>
+                    <span class="tab-count">{{ $academic['subjectCount'] }}</span>
+                </a>
+            </nav>
 
-                    <div class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[0_24px_70px_rgba(24,24,27,0.08)] backdrop-blur sm:p-8">
-                        @auth
-                            <div class="text-center">
-                                <p class="text-xs font-medium uppercase tracking-[0.24em] text-[var(--color-muted)]">{{ $brandingSettings['tagline'] ?? 'Developed by JTMK for JTMK' }}</p>
-                                <h1 class="jtmk-cyber-title mt-4 text-4xl font-semibold text-[var(--color-text)]">{{ $brandingSettings['system_title'] ?? 'JTMK Go!' }}</h1>
-                                <div class="mx-auto mt-4 h-px w-24 bg-gradient-to-r from-cyan-400 via-zinc-300 to-amber-400"></div>
-                                <a href="{{ route('dashboard') }}" class="theme-button-primary mt-8 inline-flex w-full items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold">
-                                    {{ __('app.landing.open_dashboard') }}
-                                </a>
-                            </div>
-                        @else
-                            <div class="mb-8 text-center">
-                                <p class="text-xs font-medium uppercase tracking-[0.24em] text-[var(--color-muted)]">{{ $brandingSettings['tagline'] ?? 'Developed by JTMK for JTMK' }}</p>
-                                <h1 class="jtmk-cyber-title mt-4 text-4xl font-semibold text-[var(--color-text)]">{{ $brandingSettings['system_title'] ?? 'JTMK Go!' }}</h1>
-                                <div class="mx-auto mt-4 h-px w-24 bg-gradient-to-r from-cyan-400 via-zinc-300 to-amber-400"></div>
-                            </div>
+            <section class="workspace-panel" id="organization" aria-labelledby="tab-organization" data-landing-panel>
+                @include('landing.organization', ['organization' => $organization])
+            </section>
+            <section class="workspace-panel" id="advisors" aria-labelledby="tab-advisors" data-landing-panel>
+                @include('landing.advisors', ['academic' => $academic])
+            </section>
+            <section class="workspace-panel" id="subjects" aria-labelledby="tab-subjects" data-landing-panel>
+                @include('landing.subjects', ['academic' => $academic])
+            </section>
+        </div>
+    </main>
 
-                            @include('auth.partials.login-form')
-                        @endauth
-                    </div>
-                </section>
-            </div>
+    <dialog class="person-dialog" aria-label="Staff details" data-person-dialog>
+        <button class="dialog-close" type="button" aria-label="Close" data-dialog-close>&times;</button>
+        <div data-dialog-content></div>
+    </dialog>
 
-            <footer class="pt-8 text-center text-xs font-medium text-[var(--color-muted)]">
-                {!! $brandingSettings['footer_text'] ?? 'JTMK Go! &mdash; Version: pulut-sekaya' !!}
-            </footer>
-        </main>
-    </body>
+    <footer>
+        <div class="landing-wrap footer-layout">
+            <img src="{{ asset('images/organization-chart/polimas-small.webp') }}" alt="POLIMAS logo" width="104" height="45">
+            <p>Politeknik Sultan Abdul Halim Mu’adzam Shah</p>
+        </div>
+    </footer>
+</body>
 </html>

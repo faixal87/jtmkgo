@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ModuleAccessRequestController;
 use App\Http\Controllers\ModuleAdmin\ModuleAccessController;
@@ -85,9 +86,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', LandingPageController::class)->name('landing');
 
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
