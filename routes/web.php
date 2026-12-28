@@ -88,6 +88,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingPageController::class)->name('landing');
 
+Route::get('/sitemap.xml', fn () => response(
+    '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+    .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'.e(route('landing')).'</loc></url></urlset>',
+    headers: ['Content-Type' => 'application/xml'],
+))->name('sitemap');
+
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::get('/pending-approval', function (Request $request) {

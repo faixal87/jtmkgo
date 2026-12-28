@@ -4,8 +4,33 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f0f4ff">
-    <meta name="description" content="JTMK POLIMAS offers the Diploma in Information Technology (DIT) with tracks in Software Application Development and Web Design. Meet our staff, find academic advisors and browse subjects.">
-    <title>{{ $systemTitle }} · JTMK POLIMAS</title>
+    @php
+        $pageTitle = 'JTMK POLIMAS | Carta Organisasi, Staf & Diploma Teknologi Maklumat (DIT)';
+        $pageDescription = 'Laman rasmi Jabatan Teknologi Maklumat dan Komunikasi (JTMK), Politeknik Sultan Abdul Halim Mu’adzam Shah (POLIMAS): carta organisasi, penasihat akademik dan subjek Diploma in Information Technology (DIT).';
+        $searchDetails = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                ['@type' => 'WebSite', 'name' => 'JTMK POLIMAS', 'alternateName' => ['JTMK Go', 'JTMK', 'go.jtmkpolimas.com'], 'url' => route('landing')],
+                [
+                    '@type' => 'EducationalOrganization',
+                    'name' => 'JTMK POLIMAS',
+                    'alternateName' => ['JTMK', 'Jabatan Teknologi Maklumat dan Komunikasi POLIMAS', 'Department of Information and Communication Technology, POLIMAS'],
+                    'url' => route('landing'),
+                    'logo' => asset('images/organization-chart/polimas.png'),
+                    'parentOrganization' => ['@type' => 'CollegeOrUniversity', 'name' => 'Politeknik Sultan Abdul Halim Mu’adzam Shah', 'alternateName' => 'POLIMAS'],
+                ],
+            ],
+        ];
+    @endphp
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDescription }}">
+    <link rel="canonical" href="{{ route('landing') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JTMK POLIMAS">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ route('landing') }}">
+    <script type="application/ld+json">{!! json_encode($searchDetails, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     @include('layouts.partials.favicon')
     @vite(['resources/css/landing.css', 'resources/js/landing.js'])
 </head>
@@ -21,6 +46,7 @@
                     <span>JTMK<span>Go</span></span>
                     <small>POLIMAS</small>
                 @endforelse
+                <img class="brand-logo brand-logo-{{ $logoSize }}" src="{{ asset('images/organization-chart/polimas-small.webp') }}" alt="Politeknik Sultan Abdul Halim Mu’adzam Shah" width="360" height="134">
             </a>
             <a class="primary-link" href="{{ auth()->check() ? route('dashboard') : route('login') }}">
                 {{ auth()->check() ? 'Dashboard' : 'Log in' }}
@@ -92,10 +118,7 @@
     </dialog>
 
     <footer>
-        <div class="landing-wrap footer-layout">
-            <img src="{{ asset('images/organization-chart/polimas-small.webp') }}" alt="POLIMAS logo" width="104" height="45">
-            <p>Politeknik Sultan Abdul Halim Mu’adzam Shah</p>
-        </div>
+        <p class="landing-wrap">{!! $footerText !!}</p>
     </footer>
 </body>
 </html>

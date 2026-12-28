@@ -196,7 +196,7 @@ class OrganizationChartTest extends TestCase
         $this->get(route('landing'))
             ->assertOk()
             ->assertSee(asset('storage/branding/logo.png'))
-            ->assertSee('<title>Portal Ujian', false)
+            ->assertSee('aria-label="Portal Ujian, home', false)
             ->assertDontSee('<small>POLIMAS</small>', false);
     }
 

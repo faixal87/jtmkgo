@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureForcedBaselineSurveyCompleted;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserApproved;
 use App\Http\Middleware\HandleSessionTimeout;
+use App\Http\Middleware\KeepOutOfSearchEngines;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(KeepOutOfSearchEngines::class);
+
         $middleware->web(append: [
             SetLocale::class,
             EnsureForcedBaselineSurveyCompleted::class,
