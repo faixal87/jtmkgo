@@ -44,9 +44,12 @@ class SendOrganizationChartAnnouncementEmail implements ShouldQueue
                 throw new RuntimeException('This recipient is not in the reviewed staff list.');
             }
             $files = [];
-            $kinds = isset($campaign['files']['pdf']) ? ['html', 'image', 'pdf'] : ['html', 'image'];
-            foreach ($kinds as $kind) {
-                $file = $campaign['files'][$kind] ?? [];
+            // A campaign has either one chart image with a PDF, or a list of images keyed by their token.
+            $images = $campaign['images'] ?? [];
+            $reviewed = $images
+                ? ['html' => $campaign['files']['html'] ?? [], ...$images]
+                : array_replace(['html' => [], 'image' => [], 'pdf' => []], $campaign['files'] ?? []);
+            foreach ($reviewed as $kind => $file) {
                 $path = Storage::disk('local')->path($file['path'] ?? '');
                 if (! is_file($path) || ! hash_equals($file['sha256'] ?? '', hash_file('sha256', $path))) {
                     throw new RuntimeException('The reviewed '.$kind.' attachment is missing or has changed.');
@@ -61,7 +64,7 @@ class SendOrganizationChartAnnouncementEmail implements ShouldQueue
             Mail::to($recipient->email)->send(new AnnouncementMail(
                 $campaign['subject'],
                 AnnouncementTemplates::personalize(file_get_contents($files['html']), e($recipient->name)),
-                inlineImages: [$campaign['image_token'] ?? 'orgchart_cid' => $files['image']],
+                inlineImages: $images ? array_intersect_key($files, $images) : ['orgchart_cid' => $files['image']],
                 fileAttachments: isset($files['pdf'])
                     ? [['path' => $files['pdf'], 'name' => 'Carta-Organisasi-JTMK-Simple.pdf', 'mime' => 'application/pdf']]
                     : [],

@@ -220,17 +220,21 @@ class AnnouncementTemplates
                 heading: 'Kenali laman utama JTMK Go! yang baharu',
                 body: <<<'HTML'
                     <p style="margin:0 0 14px;font-size:15px;line-height:1.7;color:#5C4B50;">Assalamualaikum dan salam sejahtera {name},</p>
-                    <p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#5C4B50;">Laman utama <strong>JTMK Go!</strong> kini berwajah baharu. Maklumat jabatan boleh dilihat terus di satu tempat, <strong>tanpa perlu log masuk</strong>.</p>
-                    <h2 style="margin:20px 0 10px;font-size:17px;color:#701A33;">Apa yang ada di laman ini?</h2>
-                    <ul style="margin:0 0 20px;padding-left:22px;font-size:14px;line-height:1.8;color:#5C4B50;">
-                        <li><strong>Carta Organisasi (Our People)</strong>: lihat staf mengikut track, cari nama, dan klik gambar untuk paparan lebih besar.</li>
-                        <li><strong>Penasihat Akademik (Academic Advisors)</strong>: cari kelas untuk mengetahui penasihat akademiknya.</li>
-                        <li><strong>Subjek Ditawarkan (Subjects Offered)</strong>: semak subjek semester semasa mengikut semester, berserta kelas yang terlibat.</li>
-                    </ul>
-                    <a href="https://go.jtmkpolimas.com" style="display:block;text-decoration:none;"><img src="{landing_cid}" alt="Laman utama JTMK Go! yang baharu" width="580" style="display:block;width:100%;max-width:580px;height:auto;border:1px solid #EADCE1;border-radius:10px;"></a>
-                    <p style="margin:20px 0 18px;font-size:15px;line-height:1.7;color:#5C4B50;">Laman ini sesuai dibuka di komputer dan telefon, dan pautannya boleh dikongsi dengan pelajar. Untuk modul staf, klik <strong>Log in</strong> di bahagian atas laman seperti biasa.</p>
-                    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 14px;"><tr><td style="border-radius:8px;background:#701A33;"><a href="https://go.jtmkpolimas.com" style="display:inline-block;padding:14px 22px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;">Lihat laman utama JTMK Go!</a></td></tr></table>
-                    <p style="margin:0 0 14px;font-size:13px;line-height:1.7;color:#96707D;"><a href="https://go.jtmkpolimas.com/#organization" style="color:#701A33;">Carta Organisasi</a> &nbsp;·&nbsp; <a href="https://go.jtmkpolimas.com/#advisors" style="color:#701A33;">Penasihat Akademik</a> &nbsp;·&nbsp; <a href="https://go.jtmkpolimas.com/#subjects" style="color:#701A33;">Subjek Ditawarkan</a></p>
+                    <p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#5C4B50;">Laman utama <strong>JTMK Go!</strong> kini berwajah baharu. Maklumat jabatan boleh dilihat terus di satu tempat, <strong>tanpa perlu log masuk</strong>. Alamatnya pun mudah diingat: <a href="https://jtmkpolimas.com" style="color:#701A33;font-weight:700;">jtmkpolimas.com</a></p>
+                    <h2 style="margin:26px 0 6px;font-size:17px;color:#701A33;">1. Carta Organisasi</h2>
+                    <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:#5C4B50;">Buka tab <strong>Our People</strong> untuk melihat staf mengikut track, mencari nama, dan klik gambar untuk paparan lebih besar.</p>
+                    <a href="https://go.jtmkpolimas.com/#organization" style="display:block;text-decoration:none;"><img src="{chart_cid}" alt="Tab Our People: carta organisasi JTMK mengikut track" width="580" style="display:block;width:100%;max-width:580px;height:auto;border:1px solid #EADCE1;border-radius:10px;"></a>
+                    <p style="margin:10px 0 0;font-size:14px;line-height:1.7;"><a href="https://go.jtmkpolimas.com/#organization" style="color:#701A33;font-weight:700;">Lihat carta organisasi</a></p>
+                    <h2 style="margin:26px 0 6px;font-size:17px;color:#701A33;">2. Penasihat Akademik</h2>
+                    <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:#5C4B50;">Buka tab <strong>Academic Advisors</strong> dan cari kelas untuk mengetahui penasihat akademiknya.</p>
+                    <a href="https://go.jtmkpolimas.com/#advisors" style="display:block;text-decoration:none;"><img src="{advisors_cid}" alt="Tab Academic Advisors: penasihat akademik mengikut semester dan kelas" width="580" style="display:block;width:100%;max-width:580px;height:auto;border:1px solid #EADCE1;border-radius:10px;"></a>
+                    <p style="margin:10px 0 0;font-size:14px;line-height:1.7;"><a href="https://go.jtmkpolimas.com/#advisors" style="color:#701A33;font-weight:700;">Lihat penasihat akademik</a></p>
+                    <h2 style="margin:26px 0 6px;font-size:17px;color:#701A33;">3. Subjek Ditawarkan</h2>
+                    <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:#5C4B50;">Buka tab <strong>Subjects Offered</strong> untuk menyemak subjek semester semasa, berserta kelas yang terlibat.</p>
+                    <a href="https://go.jtmkpolimas.com/#subjects" style="display:block;text-decoration:none;"><img src="{subjects_cid}" alt="Tab Subjects Offered: subjek semester semasa mengikut semester" width="580" style="display:block;width:100%;max-width:580px;height:auto;border:1px solid #EADCE1;border-radius:10px;"></a>
+                    <p style="margin:10px 0 0;font-size:14px;line-height:1.7;"><a href="https://go.jtmkpolimas.com/#subjects" style="color:#701A33;font-weight:700;">Lihat subjek ditawarkan</a></p>
+                    <p style="margin:26px 0 18px;font-size:15px;line-height:1.7;color:#5C4B50;">Laman ini sesuai dibuka di komputer dan telefon, dan pautannya boleh dikongsi dengan pelajar. Untuk modul staf, klik <strong>Log in</strong> di bahagian atas laman seperti biasa.</p>
+                    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 14px;"><tr><td style="border-radius:8px;background:#701A33;"><a href="https://jtmkpolimas.com" style="display:inline-block;padding:14px 22px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;">Buka jtmkpolimas.com</a></td></tr></table>
                     <p style="margin:0;font-size:13px;line-height:1.7;color:#96707D;">Jika ada maklumat yang perlu dibetulkan, maklumkan kepada pentadbir JTMK. Terima kasih atas kerjasama semua warga JTMK.</p>
                     HTML,
             ),

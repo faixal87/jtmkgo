@@ -594,17 +594,20 @@ class OrganizationChartTest extends TestCase
         $this->assertSame(EmailLog::STATUS_FAILED, $second->fresh()->status);
     }
 
-    public function test_landing_page_campaign_embeds_its_screenshot_without_a_pdf(): void
+    public function test_landing_page_campaign_embeds_its_screenshots_without_a_pdf(): void
     {
         Storage::fake('local');
         Mail::fake();
         $template = AnnouncementTemplates::landingPageUpdate();
         $recipient = User::factory()->create(['name' => 'Test Staff', 'account_status' => 'approved']);
-        $campaign = ['approved' => true, 'subject' => $template['subject'], 'image_token' => 'landing_cid', 'recipient_ids' => [$recipient->id], 'files' => []];
+        $campaign = ['approved' => true, 'subject' => $template['subject'], 'images' => [], 'recipient_ids' => [$recipient->id], 'files' => []];
         $image = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=');
-        foreach (['html' => $template['html'], 'image' => $image] as $kind => $contents) {
-            Storage::disk('local')->put('campaign/'.$kind, $contents);
-            $campaign['files'][$kind] = ['path' => 'campaign/'.$kind, 'sha256' => hash('sha256', $contents)];
+        Storage::disk('local')->put('campaign/html', $template['html']);
+        $campaign['files']['html'] = ['path' => 'campaign/html', 'sha256' => hash('sha256', $template['html'])];
+        $tokens = ['chart_cid', 'advisors_cid', 'subjects_cid'];
+        foreach ($tokens as $token) {
+            Storage::disk('local')->put('campaign/'.$token, $image);
+            $campaign['images'][$token] = ['path' => 'campaign/'.$token, 'sha256' => hash('sha256', $image)];
         }
         Setting::create(['setting_key' => 'landing_campaign_test', 'setting_value' => json_encode($campaign)]);
         $log = EmailLog::create(['user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'subject' => $campaign['subject'], 'status' => EmailLog::STATUS_QUEUED]);
@@ -616,7 +619,7 @@ class OrganizationChartTest extends TestCase
         $this->assertSame(EmailLog::STATUS_SENT, $log->fresh()->status);
         $mailable = Mail::sent(AnnouncementMail::class)->sole();
         $this->assertSame([], $mailable->fileAttachments);
-        $this->assertSame(['landing_cid'], array_keys($mailable->inlineImages));
+        $this->assertSame($tokens, array_keys($mailable->inlineImages));
         $this->assertStringContainsString('Test Staff', $mailable->htmlBody);
         foreach (['organization', 'advisors', 'subjects'] as $tab) {
             $this->assertStringContainsString('https://go.jtmkpolimas.com/#'.$tab, $mailable->htmlBody);
@@ -628,7 +631,7 @@ class OrganizationChartTest extends TestCase
                 return 'cid:screenshot';
             }
         }])->render();
-        $this->assertStringContainsString('src="cid:screenshot"', $body);
+        $this->assertSame(3, substr_count($body, 'src="cid:screenshot"'));
         $this->assertDoesNotMatchRegularExpression('/\{[a-z_]+\}/', $body);
     }
 }
