@@ -160,6 +160,19 @@ class OrganizationChartTest extends TestCase
         $this->assertMatchesRegularExpression('/<h3\s+style="--accent:#38c2f0"\s*>DH12</', $response->getContent());
     }
 
+    public function test_the_public_chart_falls_back_to_the_profile_photo(): void
+    {
+        Storage::fake('public');
+        $person = User::factory()->create(['account_status' => 'approved', 'profile_photo' => 'profile-photos/staff.webp']);
+        DB::table('organization_chart_assignments')->insert(['user_id' => $person->id, 'placement' => 'sad-staff']);
+
+        $this->withoutVite()->get(route('landing'))->assertOk()->assertSee('src="'.Storage::url('profile-photos/staff.webp').'"', false);
+
+        // The chart's background-free copy is preferred when there is one.
+        Storage::disk('public')->put('organization-chart/staff.webp', 'x');
+        $this->get(route('landing'))->assertSee('src="'.Storage::url('organization-chart/staff.webp').'"', false);
+    }
+
     public function test_the_landing_page_uses_branding_logos_with_a_wordmark_fallback(): void
     {
         $this->withoutVite()->get(route('landing'))->assertOk()->assertSee('<small>POLIMAS</small>', false);

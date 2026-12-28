@@ -31,7 +31,7 @@ class LandingPageData
         }
 
         $classes = $semester->classGroups()->active()
-            ->with(['academicAdvisor' => fn ($query) => $query->approvedStaff()->select('id', 'name', 'email')])
+            ->with(['academicAdvisor' => fn ($query) => $query->approvedStaff()->select('id', 'name', 'email', 'profile_photo')])
             ->get(['id', 'academic_semester_id', 'class_name', 'current_semester', 'academic_advisor_user_id'])
             ->filter(fn (AcademicClassGroup $group) => $this->regularClassLevel($group->class_name) !== null)
             ->keyBy('id');
@@ -62,7 +62,7 @@ class LandingPageData
             });
         })->groupBy('level');
 
-        $advisorPhotos = $this->officialPortraits($classes->pluck('academicAdvisor')->filter()->unique('id'));
+        $advisorPhotos = $this->staffPortraits($classes->pluck('academicAdvisor')->filter()->unique('id'));
         $advisorLevels = $classes->groupBy($this->classSemester(...));
 
         return [
@@ -99,10 +99,10 @@ class LandingPageData
             return ['head' => null, 'tracks' => collect(), 'count' => 0];
         }
 
-        $staff = User::query()->approvedStaff()->get(['id', 'name', 'email', 'grade', 'position']);
+        $staff = User::query()->approvedStaff()->get(['id', 'name', 'email', 'grade', 'position', 'profile_photo']);
         $placements = $this->roster->placements($staff);
         $staff = $staff->filter(fn (User $person) => $placements->has($person->id));
-        $photos = $this->officialPortraits($staff);
+        $photos = $this->staffPortraits($staff);
         $settings = $this->chart->settings();
         $people = $staff->map(function (User $person) use ($placements, $photos, $settings) {
             $placement = $placements->get($person->id);
@@ -141,11 +141,18 @@ class LandingPageData
         return ['head' => $people->firstWhere('placement', 'head'), 'tracks' => $tracks, 'count' => $people->count()];
     }
 
-    private function officialPortraits(Collection $staff): Collection
+    /** Official photos first; staff without one get the same portrait as the signed-in chart. */
+    private function staffPortraits(Collection $staff): Collection
     {
-        return Schema::hasTable('media_photos') && Schema::hasTable('media_profiles')
-            ? $this->portraits->officialUrls($staff)
-            : collect();
+        if (! Schema::hasTable('media_photos') || ! Schema::hasTable('media_profiles')) {
+            return collect();
+        }
+
+        $official = $this->portraits->officialUrls($staff);
+        $fallback = $this->portraits->chartUrls($staff->reject(fn (User $person) => $official->has($person->id)))
+            ->map(fn (array $urls) => $urls[0] ?? null)->filter();
+
+        return $official->union($fallback);
     }
 
     private function person(User $person, Collection $photos, string $position): array
