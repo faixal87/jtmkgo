@@ -10,7 +10,7 @@
             <p class="person-role">{{ $person['position'] }}</p>
             @if (! empty($person['grade']))
                 <span class="person-grade">{{ $person['grade'] }}</span>
-            @elseif (array_key_exists('grade', $person) && ! ($gradeInHeading ?? false))
+            @elseif (array_key_exists('grade', $person))
                 <span class="person-grade grade-unknown">Grade not set</span>
             @endif
         </div>

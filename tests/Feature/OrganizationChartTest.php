@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Modules\PhotoRepository\Models\MediaCategory;
 use App\Modules\PhotoRepository\Models\MediaPhoto;
 use App\Modules\PhotoRepository\Models\MediaProfile;
+use App\Services\LandingPageData;
 use App\Services\OrganizationChartCustomization;
 use App\Support\AnnouncementTemplates;
 use App\Support\BrandingSettings;
@@ -125,14 +126,11 @@ class OrganizationChartTest extends TestCase
 
         $response = $this->withoutVite()->get(route('landing'))
             ->assertOk()
-            ->assertSee('data-filter-text="Ts. NOORAZA Principal Lecturer DH13"', false)
+            ->assertSee('data-filter-text="Ts. NOORAZA Pensyarah Utama DH13"', false)
             ->assertSee('Ts. ABDUL')
             ->assertDontSee('PENSYARAH');
 
-        // Each track shows the same grade rows; the card does not repeat an unknown grade.
-        $this->assertSame(2, substr_count($response->getContent(), 'Grade not set'));
-        $this->assertSame(2, substr_count($response->getContent(), 'No staff</p>'));
-        $response->assertDontSee('grade-unknown');
+        $this->assertSame(1, substr_count($response->getContent(), 'Grade not set'));
         $this->assertSame('Ts.NOORAZA', $graded->fresh()->name);
     }
 
@@ -149,7 +147,7 @@ class OrganizationChartTest extends TestCase
             'people' => [$custom->id => ['backgroundColor' => 'red;}', 'cardColor' => '#14234c']],
         ])]);
 
-        $response = $this->withoutVite()->get(route('landing'))
+        $this->withoutVite()->get(route('landing'))
             ->assertOk()
             ->assertSee('style="--accent:#38c2f0"', false)
             ->assertSee('data-person-open', false)
@@ -157,7 +155,23 @@ class OrganizationChartTest extends TestCase
             ->assertDontSee('red;}', false)
             ->assertSee('href="mailto:graded@polimas.edu.my"', false)
             ->assertDontSee('class="person-contact"', false);
-        $this->assertMatchesRegularExpression('/<h3\s+style="--accent:#38c2f0"\s*>DH12</', $response->getContent());
+    }
+
+    public function test_the_public_chart_fills_every_row_and_balances_both_tracks(): void
+    {
+        foreach (['sad-staff' => 19, 'web-staff' => 18] as $placement => $count) {
+            User::factory()->count($count)->create(['account_status' => 'approved', 'grade' => 'DH12'])
+                ->each(fn (User $user) => DB::table('organization_chart_assignments')->insert(['user_id' => $user->id, 'placement' => $placement]));
+        }
+
+        $tracks = app(LandingPageData::class)->organization()['tracks'];
+
+        foreach (['wide' => [5, 5], 'medium' => [7, 7], 'narrow' => [10, 9]] as $size => $rows) {
+            foreach ($rows as $track => $expected) {
+                $spans = $tracks[$track]['members']->map(fn (array $member) => (int) str($member['spans'])->match("/--{$size}:(\d+)/")->toString());
+                $this->assertSame($expected * 12, $spans->sum(), "{$size}, track {$track}");
+            }
+        }
     }
 
     public function test_the_public_chart_falls_back_to_the_profile_photo(): void

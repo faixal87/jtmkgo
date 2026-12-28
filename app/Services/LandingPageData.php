@@ -30,35 +30,35 @@ class LandingPageData
             ];
         }
 
-        $classes = $semester->classGroups()->active()
+        $activeClasses = $semester->classGroups()->active()
             ->with(['academicAdvisor' => fn ($query) => $query->approvedStaff()->select('id', 'name', 'email', 'profile_photo')])
             ->get(['id', 'academic_semester_id', 'class_name', 'current_semester', 'academic_advisor_user_id'])
-            ->filter(fn (AcademicClassGroup $group) => $this->regularClassLevel($group->class_name) !== null)
             ->keyBy('id');
+        $classes = $activeClasses->filter(fn (AcademicClassGroup $group) => $this->regularClassLevel($group->class_name) !== null);
+        // Subjects are also taught to combined classes: DIT3AB is DIT3A and DIT3B together.
+        $taughtClasses = $activeClasses->map(fn (AcademicClassGroup $group) => $this->regularClassNames($group->class_name))->filter();
 
         $offerings = $semester->subjectOfferings()->active()
             ->whereHas('subject', fn ($query) => $query->active())
             ->with([
                 'subject:id,course_code,course_name',
-                'classGroups' => fn ($query) => $query->whereIn('academic_class_groups.id', $classes->keys())
+                'classGroups' => fn ($query) => $query->whereIn('academic_class_groups.id', $taughtClasses->keys())
                     ->select('academic_class_groups.id'),
             ])
             ->get(['id', 'academic_subject_id', 'offered_semester'])
             ->filter(fn (AcademicSubjectOffering $offering) => $offering->classGroups->isNotEmpty());
 
-        $subjectLevels = $offerings->flatMap(function (AcademicSubjectOffering $offering) use ($classes) {
+        $subjectLevels = $offerings->flatMap(function (AcademicSubjectOffering $offering) use ($activeClasses, $taughtClasses) {
             $levels = collect(explode('&', (string) $offering->offered_semester))
                 ->map($this->semesterLevel(...))->filter(fn (string $level) => $level !== '')->unique()->values();
 
-            return $offering->classGroups->map(function (AcademicClassGroup $group) use ($offering, $classes, $levels) {
-                $class = $classes->get($group->id);
-
-                return [
-                    'level' => $levels->count() === 1 ? $levels->first() : $this->classSemester($class),
+            return $offering->classGroups->flatMap(function (AcademicClassGroup $group) use ($offering, $activeClasses, $taughtClasses, $levels) {
+                return array_map(fn (string $class) => [
+                    'level' => $levels->count() === 1 ? $levels->first() : $this->classSemester($activeClasses->get($group->id)),
                     'code' => $offering->subject->course_code,
                     'name' => $offering->subject->course_name,
-                    'class' => $class->class_name,
-                ];
+                    'class' => $class,
+                ], $taughtClasses->get($group->id));
             });
         })->groupBy('level');
 
@@ -116,29 +116,50 @@ class LandingPageData
             ];
         })->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
 
-        // Both tracks list the same grades, so each grade sits on one shared row of the chart.
-        $grades = $people->whereIn('placement', ['sad-staff', 'web-staff'])->groupBy('gradeGroup')
-            ->sortKeysUsing(function (string $left, string $right): int {
-                $rank = fn (string $grade) => str_starts_with($grade, 'DH') ? (int) substr($grade, 2) : 0;
+        $rank = fn (string $grade) => str_starts_with($grade, 'DH') ? (int) substr($grade, 2) : 0;
+        $staffByTrack = collect(['sad', 'web'])->mapWithKeys(fn (string $track) => [
+            $track => $people->where('placement', $track.'-staff')
+                ->sortBy(fn (array $person) => -$rank($person['gradeGroup']))->values(),
+        ]);
+        $largest = $staffByTrack->max(fn (Collection $staff) => $staff->count());
 
-                return ($rank($right) <=> $rank($left))
-                    ?: (($left === 'ungraded') <=> ($right === 'ungraded'))
-                    ?: strnatcasecmp($left, $right);
-            });
-
-        $tracks = collect(['sad', 'web'])->map(fn (string $track) => [
+        $tracks = $staffByTrack->map(fn (Collection $staff, string $track) => [
             'name' => trans('organization-chart.'.$track, locale: 'en'),
             'lead' => $people->firstWhere('placement', $track.'-lead'),
-            'grades' => $grades->map(fn (Collection $members, string $grade) => [
-                'title' => $grade === 'ungraded' ? 'Grade not set' : $grade,
-                'accent' => $grade === 'ungraded' ? null : $members->pluck('cardStyle')->map(fn (string $style) => str($style)->match('/--accent:(#[\da-f]{6})/i')->toString())
-                    ->filter()->countBy()->sortDesc()->keys()->first(),
-                'members' => $members->where('placement', $track.'-staff')->values(),
-            ])->values(),
-            'count' => $people->where('placement', $track.'-staff')->count(),
-        ]);
+            'members' => $staff->zip(
+                $this->cardSpans($staff->count(), 4, $largest),
+                $this->cardSpans($staff->count(), 3, $largest),
+                $this->cardSpans($staff->count(), 2, $staff->count()),
+            )->map(fn (Collection $row) => [...$row[0], 'spans' => "--wide:{$row[1]};--medium:{$row[2]};--narrow:{$row[3]}"]),
+            'count' => $staff->count(),
+        ])->values();
 
         return ['head' => $people->firstWhere('placement', 'head'), 'tracks' => $tracks, 'count' => $people->count()];
+    }
+
+    /**
+     * Spans on a 12-column grid that leave no gaps: cards are spread evenly over the rows the largest track needs, so
+     * every row is full and both tracks end level.
+     *
+     * @return list<int>
+     */
+    private function cardSpans(int $count, int $perRow, int $largest): array
+    {
+        if ($count === 0) {
+            return [];
+        }
+
+        $rows = (int) ceil($largest / $perRow);
+        // A much smaller track would get very wide cards, so it keeps its own row count.
+        if ($count < $rows * 2) {
+            $rows = (int) ceil($count / $perRow);
+        }
+
+        return collect(range(0, $rows - 1))->flatMap(function (int $row) use ($count, $rows): array {
+            $cards = intdiv($count, $rows) + ($row < $count % $rows ? 1 : 0);
+
+            return array_fill(0, $cards, intdiv(12, $cards));
+        })->all();
     }
 
     /** Official photos first; staff without one get the same portrait as the signed-in chart. */
@@ -162,7 +183,7 @@ class LandingPageData
         return [
             'name' => $this->tidyName($person->name),
             'initials' => mb_substr($person->initials(), 0, 2),
-            'position' => $this->englishPosition($position),
+            'position' => $position === mb_strtoupper($position) ? mb_convert_case($position, MB_CASE_TITLE) : $position,
             'portrait' => $photos->get($person->id),
             'email' => filter_var($email, FILTER_VALIDATE_EMAIL) && str_ends_with(strtolower($email), '@polimas.edu.my') ? $email : null,
         ];
@@ -188,19 +209,6 @@ class LandingPageData
         return collect($colors)->map(fn (string $color, string $name) => $name.':'.$color)->implode(';');
     }
 
-    /** The shared chart labels positions in Malay; this page is in English. */
-    private function englishPosition(string $position): string
-    {
-        return match (mb_strtolower($position)) {
-            'ketua jabatan' => 'Head of Department',
-            'ketua program' => 'Head of Programme',
-            'pensyarah utama' => 'Principal Lecturer',
-            'pensyarah kanan' => 'Senior Lecturer',
-            'pensyarah' => 'Lecturer',
-            default => $position === mb_strtoupper($position) ? mb_convert_case($position, MB_CASE_TITLE) : $position,
-        };
-    }
-
     /** Staff type their own names, so "Ts.ALI" and "TS. ALI" both become "Ts. ALI". */
     private function tidyName(string $name): string
     {
@@ -216,6 +224,14 @@ class LandingPageData
         $level = $this->semesterLevel($class->current_semester);
 
         return $level !== '' ? $level : ($this->regularClassLevel($class->class_name) ?? '');
+    }
+
+    /** @return list<string> */
+    private function regularClassNames(?string $code): array
+    {
+        return preg_match('/\ADIT\s*([1-9]\d*)\s*([A-Z]+)\z/', (string) $code, $matches) === 1
+            ? array_map(fn (string $letter) => 'DIT'.$matches[1].$letter, str_split($matches[2]))
+            : [];
     }
 
     private function regularClassLevel(?string $code): ?string

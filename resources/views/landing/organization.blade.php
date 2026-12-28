@@ -18,7 +18,7 @@
 
         <div @class(['track-branches', 'has-head' => $organization['head']])>
             @foreach ($organization['tracks'] as $track)
-                <section class="track-branch" data-filter-branch style="--grade-rows:{{ max(1, $track['grades']->count()) }}" aria-labelledby="track-{{ $loop->iteration }}">
+                <section class="track-branch" data-filter-branch aria-labelledby="track-{{ $loop->iteration }}">
                     <header class="track-header">
                         <h2 id="track-{{ $loop->iteration }}">{{ $track['name'] }}</h2>
                         <span>{{ $track['count'] }} staff</span>
@@ -32,22 +32,15 @@
                         </div>
                     @endif
 
-                    <div class="track-grades">
-                        @forelse ($track['grades'] as $grade)
-                            <section @class(['grade-group', 'is-empty' => $grade['members']->isEmpty()]) data-filter-group>
-                                <h3 @if ($grade['accent']) style="--accent:{{ $grade['accent'] }}" @endif>{{ $grade['title'] }}</h3>
-                                @if ($grade['members']->isEmpty())
-                                    <p class="grade-empty">No staff</p>
-                                @endif
-                                <ul class="people-grid">
-                                    @foreach ($grade['members'] as $member)
-                                        <li data-filter-row data-filter-text="{{ $member['name'] }} {{ $member['position'] }} {{ $member['grade'] }}">@include('landing.person', ['person' => $member, 'gradeInHeading' => true])</li>
-                                    @endforeach
-                                </ul>
-                            </section>
-                        @empty
+                    <div class="track-staff" data-filter-group>
+                        <ul class="people-grid">
+                            @foreach ($track['members'] as $member)
+                                <li style="{{ $member['spans'] }}" data-filter-row data-filter-text="{{ $member['name'] }} {{ $member['position'] }} {{ $member['grade'] }}">@include('landing.person', ['person' => $member])</li>
+                            @endforeach
+                        </ul>
+                        @if ($track['members']->isEmpty())
                             <p class="empty-state">Staff list is not available yet.</p>
-                        @endforelse
+                        @endif
                     </div>
                 </section>
             @endforeach
