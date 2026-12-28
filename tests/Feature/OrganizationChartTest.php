@@ -593,4 +593,42 @@ class OrganizationChartTest extends TestCase
         Mail::assertSent(AnnouncementMail::class, 1);
         $this->assertSame(EmailLog::STATUS_FAILED, $second->fresh()->status);
     }
+
+    public function test_landing_page_campaign_embeds_its_screenshot_without_a_pdf(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        $template = AnnouncementTemplates::landingPageUpdate();
+        $recipient = User::factory()->create(['name' => 'Test Staff', 'account_status' => 'approved']);
+        $campaign = ['approved' => true, 'subject' => $template['subject'], 'image_token' => 'landing_cid', 'recipient_ids' => [$recipient->id], 'files' => []];
+        $image = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=');
+        foreach (['html' => $template['html'], 'image' => $image] as $kind => $contents) {
+            Storage::disk('local')->put('campaign/'.$kind, $contents);
+            $campaign['files'][$kind] = ['path' => 'campaign/'.$kind, 'sha256' => hash('sha256', $contents)];
+        }
+        Setting::create(['setting_key' => 'landing_campaign_test', 'setting_value' => json_encode($campaign)]);
+        $log = EmailLog::create(['user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'subject' => $campaign['subject'], 'status' => EmailLog::STATUS_QUEUED]);
+        $settings = \Mockery::mock(MailSettings::class);
+        $settings->shouldReceive('applyToRuntimeConfig')->once();
+
+        (new SendOrganizationChartAnnouncementEmail('landing_campaign_test', $recipient->id, $log->id))->handle($settings);
+
+        $this->assertSame(EmailLog::STATUS_SENT, $log->fresh()->status);
+        $mailable = Mail::sent(AnnouncementMail::class)->sole();
+        $this->assertSame([], $mailable->fileAttachments);
+        $this->assertSame(['landing_cid'], array_keys($mailable->inlineImages));
+        $this->assertStringContainsString('Test Staff', $mailable->htmlBody);
+        foreach (['organization', 'advisors', 'subjects'] as $tab) {
+            $this->assertStringContainsString('https://go.jtmkpolimas.com/#'.$tab, $mailable->htmlBody);
+        }
+        $body = view('emails.raw-announcement', ['embedPhotoPath' => null, 'htmlBody' => $mailable->htmlBody, 'inlineImages' => $mailable->inlineImages, 'message' => new class
+        {
+            public function embed(string $path): string
+            {
+                return 'cid:screenshot';
+            }
+        }])->render();
+        $this->assertStringContainsString('src="cid:screenshot"', $body);
+        $this->assertDoesNotMatchRegularExpression('/\{[a-z_]+\}/', $body);
+    }
 }

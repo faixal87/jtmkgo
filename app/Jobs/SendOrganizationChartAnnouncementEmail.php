@@ -44,7 +44,8 @@ class SendOrganizationChartAnnouncementEmail implements ShouldQueue
                 throw new RuntimeException('This recipient is not in the reviewed staff list.');
             }
             $files = [];
-            foreach (['html', 'image', 'pdf'] as $kind) {
+            $kinds = isset($campaign['files']['pdf']) ? ['html', 'image', 'pdf'] : ['html', 'image'];
+            foreach ($kinds as $kind) {
                 $file = $campaign['files'][$kind] ?? [];
                 $path = Storage::disk('local')->path($file['path'] ?? '');
                 if (! is_file($path) || ! hash_equals($file['sha256'] ?? '', hash_file('sha256', $path))) {
@@ -60,8 +61,10 @@ class SendOrganizationChartAnnouncementEmail implements ShouldQueue
             Mail::to($recipient->email)->send(new AnnouncementMail(
                 $campaign['subject'],
                 AnnouncementTemplates::personalize(file_get_contents($files['html']), e($recipient->name)),
-                inlineImages: ['orgchart_cid' => $files['image']],
-                fileAttachments: [['path' => $files['pdf'], 'name' => 'Carta-Organisasi-JTMK-Simple.pdf', 'mime' => 'application/pdf']],
+                inlineImages: [$campaign['image_token'] ?? 'orgchart_cid' => $files['image']],
+                fileAttachments: isset($files['pdf'])
+                    ? [['path' => $files['pdf'], 'name' => 'Carta-Organisasi-JTMK-Simple.pdf', 'mime' => 'application/pdf']]
+                    : [],
             ));
             $log->markSent();
         } catch (Throwable $exception) {
