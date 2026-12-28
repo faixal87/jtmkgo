@@ -174,7 +174,7 @@ class OrganizationChartTest extends TestCase
         }
     }
 
-    public function test_the_public_chart_falls_back_to_the_profile_photo(): void
+    public function test_the_public_chart_uses_the_same_portraits_as_the_signed_in_chart(): void
     {
         Storage::fake('public');
         $person = User::factory()->create(['account_status' => 'approved', 'profile_photo' => 'profile-photos/staff.webp']);

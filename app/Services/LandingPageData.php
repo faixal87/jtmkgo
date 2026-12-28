@@ -162,18 +162,12 @@ class LandingPageData
         })->all();
     }
 
-    /** Official photos first; staff without one get the same portrait as the signed-in chart. */
+    /** The same portraits as the signed-in chart, whose close, background-free crops keep every face a similar size. */
     private function staffPortraits(Collection $staff): Collection
     {
-        if (! Schema::hasTable('media_photos') || ! Schema::hasTable('media_profiles')) {
-            return collect();
-        }
-
-        $official = $this->portraits->officialUrls($staff);
-        $fallback = $this->portraits->chartUrls($staff->reject(fn (User $person) => $official->has($person->id)))
-            ->map(fn (array $urls) => $urls[0] ?? null)->filter();
-
-        return $official->union($fallback);
+        return Schema::hasTable('media_photos') && Schema::hasTable('media_profiles')
+            ? $this->portraits->chartUrls($staff->filter()->values())->map(fn (array $urls) => $urls[0] ?? null)->filter()
+            : collect();
     }
 
     private function person(User $person, Collection $photos, string $position): array
