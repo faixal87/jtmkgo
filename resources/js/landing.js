@@ -92,7 +92,10 @@ const dialogContent = dialog.querySelector('[data-dialog-content]');
 
 document.querySelectorAll('[data-person-open]').forEach((button) => {
     button.addEventListener('click', () => {
-        const card = button.closest('.person-card').cloneNode(true);
+        const source = button.closest('.person-card');
+        const card = source.cloneNode(true);
+        // The semester colour comes from the surrounding group, which the dialog is outside of.
+        card.style.setProperty('--accent', getComputedStyle(source).getPropertyValue('--accent'));
         const photo = document.createElement('div');
         photo.className = 'person-photo';
         photo.append(...card.querySelector('[data-person-open]').childNodes);

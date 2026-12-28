@@ -130,7 +130,7 @@ h1 span { color: var(--blue); }
     .organization-tree:not(.is-filtering) .track-staff { grid-row: 3; }
 }
 
-.person-card { --accent: #a9bff0; width: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: .55rem; background: var(--card-bg, var(--white)); box-shadow: 0 2px 4px #1526530d; }
+.person-card { --accent: var(--tone, #a9bff0); width: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: .55rem; background: var(--card-bg, var(--white)); box-shadow: 0 2px 4px #1526530d; }
 .person-photo { display: grid; place-items: center; position: relative; width: 100%; min-height: 5.05rem; padding: .42rem; border: 0; font: inherit; background: color-mix(in srgb, var(--accent) 16%, var(--white)); color: var(--blue-deep); }
 .person-photo > span, .person-photo img { grid-area: 1 / 1; width: 4.15rem; height: 4.15rem; border: 2px solid var(--white); border-radius: 50%; }
 .person-photo > span { display: grid; place-items: center; background: #d2e0fc; font-size: 1.05rem; font-weight: 750; }
@@ -175,15 +175,23 @@ p.person-email { color: var(--card-ink, var(--muted)); }
 .semester-group { padding: .85rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--white); }
 .semester-group h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .65rem; margin-bottom: .65rem; font-size: 1.1rem; line-height: 1.2; letter-spacing: -.02em; }
 .semester-group h2 small { color: var(--muted); font-size: .75rem; font-weight: 550; letter-spacing: 0; }
-.advisor-group { background: #f8faff; }
+/* Each semester has its own colour, repeating after six. */
+.advisor-group { --tone: #5b84e8; border-color: color-mix(in srgb, var(--tone) 38%, var(--white)); border-inline-start: 5px solid var(--tone); background: color-mix(in srgb, var(--tone) 8%, var(--white)); }
+.advisor-group:nth-of-type(6n + 2) { --tone: #17a398; }
+.advisor-group:nth-of-type(6n + 3) { --tone: #e39a1f; }
+.advisor-group:nth-of-type(6n + 4) { --tone: #8d6be0; }
+.advisor-group:nth-of-type(6n + 5) { --tone: #e0628a; }
+.advisor-group:nth-of-type(6n + 6) { --tone: #57a845; }
+.advisor-group h2 { color: color-mix(in srgb, var(--tone) 45%, var(--ink)); }
 .advisor-branches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
-.advisor-branch { min-width: 0; align-self: stretch; padding: .5rem; border: 1px solid var(--line); border-top: 2px solid var(--connector); border-radius: .4rem; background: var(--white); }
+.advisor-branch { min-width: 0; align-self: stretch; padding: .5rem; border: 1px solid var(--line); border-top: 2px solid var(--tone); border-radius: .4rem; background: var(--white); }
 .advisor-branch .person-card { box-shadow: none; }
 .advisor-unassigned { display: grid; place-items: center; min-height: 4.8rem; padding: .45rem; border: 1px dashed #aebfe2; border-radius: .4rem; background: var(--surface); text-align: center; color: var(--muted); font-size: .83rem; font-weight: 650; }
 .class-branches, .subject-classes { display: flex; flex-wrap: wrap; gap: .3rem; }
 .class-branches { justify-content: center; position: relative; padding-top: .68rem; }
-.class-branches::before { position: absolute; content: ''; inset: 0 auto auto 50%; height: .68rem; border-inline-start: 1px solid var(--connector); }
-.class-branches li, .subject-classes li { padding: .25rem .38rem; border: 1px solid #ccdcfb; border-radius: .25rem; background: var(--blue-tint); color: var(--blue-deep); font: 650 .75rem/1.25 var(--mono); }
+.class-branches::before { position: absolute; content: ''; inset: 0 auto auto 50%; height: .68rem; border-inline-start: 1px solid var(--tone, var(--connector)); }
+.advisor-group .class-branches li { border-color: color-mix(in srgb, var(--tone) 45%, var(--white)); background: color-mix(in srgb, var(--tone) 14%, var(--white)); color: color-mix(in srgb, var(--tone) 40%, var(--ink)); }
+:where(.class-branches li, .subject-classes li) { padding: .25rem .38rem; border: 1px solid #ccdcfb; border-radius: .25rem; background: var(--blue-tint); color: var(--blue-deep); font: 650 .75rem/1.25 var(--mono); }
 .subject-list { border-bottom: 1px solid var(--line); }
 .subject-list > li { border-top: 1px solid var(--line); }
 .subject-list summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .58rem .2rem; color: var(--ink); font-size: .84rem; }
