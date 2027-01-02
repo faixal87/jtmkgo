@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\Mime\MimeTypes;
 
 /**
  * A one-off birthday email that replaces the standard greeting for one
@@ -73,6 +74,24 @@ final class BirthdaySpecialGreeting
         }
 
         return new self($subject, (string) file_get_contents($htmlPath), $inline, $attachments);
+    }
+
+    /**
+     * MIME type for an attachment, from its extension. Video and audio types
+     * win over generic ones (Symfony lists application/mp4 before video/mp4),
+     * so mail clients offer to play a video instead of treating it as a file.
+     */
+    public static function mimeFor(string $name): string
+    {
+        $types = MimeTypes::getDefault()->getMimeTypes(strtolower(pathinfo($name, PATHINFO_EXTENSION)));
+
+        foreach ($types as $type) {
+            if (preg_match('#^(video|audio)/#', $type)) {
+                return $type;
+            }
+        }
+
+        return $types[0] ?? 'application/octet-stream';
     }
 
     /**

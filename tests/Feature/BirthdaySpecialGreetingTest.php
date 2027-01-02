@@ -67,7 +67,7 @@ class BirthdaySpecialGreetingTest extends TestCase
         $mail->assertSeeInHtml('src="data:image/png;base64,', false);
         $mail->assertDontSeeInHtml('{{inline:', false);
         $mail->assertDontSeeInHtml('A birthday note from NETIZEN', false);
-        $mail->assertHasAttachment($folder.DIRECTORY_SEPARATOR.'video.mp4', ['as' => 'video.mp4']);
+        $mail->assertHasAttachment($folder.DIRECTORY_SEPARATOR.'video.mp4', ['as' => 'video.mp4', 'mime' => 'video/mp4']);
     }
 
     public function test_special_is_ignored_on_another_date_or_for_another_celebrant(): void
@@ -89,6 +89,14 @@ class BirthdaySpecialGreetingTest extends TestCase
 
         (new BirthdayNotificationMail($this->celebrant, celebrationDate: self::DATE))
             ->assertHasSubject('Happy Birthday, HAFIDAH!');
+    }
+
+    public function test_attachment_mime_types_prefer_video_and_audio_types(): void
+    {
+        $this->assertSame('video/mp4', BirthdaySpecialGreeting::mimeFor('Hafidah_Birthday_2027.mp4'));
+        $this->assertSame('image/gif', BirthdaySpecialGreeting::mimeFor('highlight.GIF'));
+        $this->assertSame('application/pdf', BirthdaySpecialGreeting::mimeFor('card.pdf'));
+        $this->assertSame('application/octet-stream', BirthdaySpecialGreeting::mimeFor('no-extension'));
     }
 
     public function test_a_manifest_cannot_name_files_outside_its_folder(): void

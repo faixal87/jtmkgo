@@ -31,7 +31,7 @@ class BirthdayNotificationMail extends Mailable
                 ->view('emails.birthday-special', ['special' => $special]);
 
             foreach ($special->attachments as $name => $path) {
-                $this->attach($path, ['as' => $name]);
+                $this->attach($path, ['as' => $name, 'mime' => BirthdaySpecialGreeting::mimeFor($name)]);
             }
 
             return $this;
