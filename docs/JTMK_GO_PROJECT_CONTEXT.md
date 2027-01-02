@@ -93,6 +93,11 @@ There is also a feature permission system for KJ/KPRO sensitive staff directory 
 - Permission key: `staff-directory-sensitive-view`
 - Allows full IC and audit requirement link visibility in Staff Directory.
 
+Accounts:
+
+- Public self-registration (`/register`) is closed since 2027-01-02, after bots signed up through it. Super admin creates accounts from Super Admin > Users (create or import).
+- `REGISTRATION_ENABLED=true` in `.env` reopens it (`config('auth.registration_enabled')`, default false). The Breeze registration controller and view are kept for that.
+
 ### Theme And Branding
 
 Themes:
@@ -380,7 +385,7 @@ Search:
 
 Notifications should alert super admin about:
 
-- New user registrations pending approval.
+- New user registrations pending approval (only while public registration is enabled).
 - Module access requests.
 - Other user requests where applicable.
 - Birthday notifications.

@@ -49,7 +49,7 @@ On this Windows machine `php` is Herd's `php.bat`, which Git Bash can't resolve.
 - `phpunit.xml` targets MySQL, not SQLite: `DB_CONNECTION=mysql` and `DB_DATABASE=:memory:`. `:memory:` is a separate database with that literal name on the local MySQL server, not the `jtmk_go` dev DB.
 - Always use `composer test`, or run `php artisan config:clear` first. If the config is cached, the test run ignores `phpunit.xml`, and `RefreshDatabase` would wipe the real dev DB.
 - SQLite is not an option: several migrations use raw MySQL DDL (`ALTER TABLE ... MODIFY`).
-- **Known failing Breeze-default tests** (14 in `tests/Feature/Auth/*` and `tests/Feature/ProfileTest.php`). These are pre-existing, not regressions:
+- **Known failing Breeze-default tests** (13 in `tests/Feature/Auth/*` and `tests/Feature/ProfileTest.php`; `RegistrationTest` now checks that public registration is closed and passes). These are pre-existing, not regressions:
   - `UserFactory` doesn't set `account_status`, so factory users are `pending` and the `approved` middleware redirects them.
   - Password reset is sent through the app's own mail jobs, not Breeze's `ResetPassword` notification.
   - When writing new feature tests, create users with `['account_status' => 'approved']` (plus `is_super_admin => true` for admin routes).
