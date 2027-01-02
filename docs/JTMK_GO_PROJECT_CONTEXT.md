@@ -388,7 +388,7 @@ Notifications should alert super admin about:
 - New user registrations pending approval (only while public registration is enabled).
 - Module access requests.
 - Other user requests where applicable.
-- Birthday notifications.
+- Birthday notifications. A special one-off greeting (own HTML, inline images, video attachment) can replace the standard birthday email for one celebrant on one date via `storage/app/birthday-specials/{Y-m-d}-{userId}/special.json` on the server; see `App\Support\BirthdaySpecialGreeting`.
 - Survey notifications.
 
 Notifications should link directly to the relevant action page where possible.

@@ -39,7 +39,7 @@ class SendNotificationEmail implements ShouldQueue
         $log = EmailLog::query()->with('user')->find($this->emailLogId);
         $birthdayCelebrant = $this->birthdayCelebrant($log);
         $mailable = $birthdayCelebrant
-            ? new BirthdayNotificationMail($birthdayCelebrant, $this->actionUrl, $this->actionLabel)
+            ? new BirthdayNotificationMail($birthdayCelebrant, $this->actionUrl, $this->actionLabel, $this->birthdayDate())
             : new GeneralNotificationMail($this->title, $this->body, $this->actionUrl, $this->actionLabel, $this->type);
 
         Mail::to($this->recipientEmail)->send($mailable);
@@ -52,6 +52,17 @@ class SendNotificationEmail implements ShouldQueue
         EmailLog::query()->find($this->emailLogId)?->markFailed(
             $exception?->getMessage() ?? 'Unknown error.'
         );
+    }
+
+    /**
+     * The celebration date in a "birthday:{Y-m-d}:{userId}" type, so a
+     * greeting sent late (queue backlog, retry) still matches its day.
+     */
+    private function birthdayDate(): ?string
+    {
+        $parts = explode(':', (string) $this->type);
+
+        return count($parts) === 3 && preg_match('/^\d{4}-\d{2}-\d{2}$/', $parts[1]) ? $parts[1] : null;
     }
 
     private function birthdayCelebrant(?EmailLog $log): ?User

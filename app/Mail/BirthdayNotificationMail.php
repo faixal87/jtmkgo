@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
+use App\Support\BirthdaySpecialGreeting;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -15,10 +16,27 @@ class BirthdayNotificationMail extends Mailable
         public User $recipient,
         public ?string $actionUrl = null,
         public ?string $actionLabel = null,
+        public ?string $celebrationDate = null,
     ) {}
 
     public function build(): self
     {
+        $special = BirthdaySpecialGreeting::find(
+            $this->recipient,
+            $this->celebrationDate ?? now()->toDateString()
+        );
+
+        if ($special) {
+            $this->subject($special->subject)
+                ->view('emails.birthday-special', ['special' => $special]);
+
+            foreach ($special->attachments as $name => $path) {
+                $this->attach($path, ['as' => $name]);
+            }
+
+            return $this;
+        }
+
         $displayName = $this->displayName();
 
         return $this
