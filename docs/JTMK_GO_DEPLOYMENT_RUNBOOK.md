@@ -1,6 +1,6 @@
 # JTMK Go Deployment Runbook
 
-Last updated: 2026-07-08
+Last updated: 2027-01-02
 
 This runbook explains how to move JTMK Go development to another PC and how to deploy safely to AWS.
 
@@ -121,12 +121,15 @@ git restore --staged public/favicon.ico public/favicon.png go_logo_v1.png resour
 Known production target:
 
 ```text
-Host/IP: 54.151.202.158
+Host: go.jtmkpolimas.com
 Public URL: https://go.jtmkpolimas.com
 SSH user: ubuntu
 Project path: /var/www/jtmkgo
 Deploy branch: feature/program-go
+SSH host key: ED25519 SHA256:rgNQ3Vnu4+J6qIXH4hHzh900JSZXU7nVmn1jgIVO4Iw
 ```
+
+Connect by domain, not by IP. The server's public IP has changed before (`54.151.202.158` earlier, `43.217.20.147` as of 2027-01-02). If it changes again, update the A record (see 4.1) and the commands in this runbook stay the same. If the server is rebuilt or replaced, its host key changes too: update the fingerprint above and in section 5.
 
 The old domain `jtmkgo.ddns.net` (free No-IP dynamic DNS) is retired and no longer resolves. Do not reference it in new work; use `go.jtmkpolimas.com`.
 
@@ -146,7 +149,7 @@ Set up 2026-07-08. Do not redo this setup unless the certificate is genuinely br
 
 ```text
 Domain: go.jtmkpolimas.com
-DNS: A record -> 54.151.202.158, managed via mschosting.com nameservers
+DNS: A record -> current instance public IP (43.217.20.147 as of 2027-01-02), managed via mschosting.com nameservers
 Certificate: Let's Encrypt, obtained via Certbot (snap install, --nginx plugin)
 Auto-renewal: snap.certbot.renew.timer (runs twice daily, renews when close to expiry)
 nginx site config: /etc/nginx/sites-available/jtmkgo (managed blocks for SSL + HTTP->HTTPS redirect added by Certbot)
@@ -168,14 +171,16 @@ If the domain ever changes, re-run `sudo certbot --nginx -d <new-domain> --non-i
 From Windows PowerShell, after pushing to GitHub:
 
 ```powershell
-& "C:\Program Files\PuTTY\plink.exe" -batch -i "C:\Path\To\jtmkgo.ppk" ubuntu@54.151.202.158 'cd /var/www/jtmkgo && git fetch origin feature/program-go && git pull --ff-only origin feature/program-go && php artisan optimize:clear && php artisan view:cache && git log -1 --oneline'
+& "C:\Program Files\PuTTY\plink.exe" -batch -hostkey SHA256:rgNQ3Vnu4+J6qIXH4hHzh900JSZXU7nVmn1jgIVO4Iw -i "C:\Path\To\jtmkgo.ppk" ubuntu@go.jtmkpolimas.com 'cd /var/www/jtmkgo && git fetch origin feature/program-go && git pull --ff-only origin feature/program-go && php artisan optimize:clear && php artisan view:cache && git log -1 --oneline'
 ```
 
 If migrations are required and approved:
 
 ```powershell
-& "C:\Program Files\PuTTY\plink.exe" -batch -i "C:\Path\To\jtmkgo.ppk" ubuntu@54.151.202.158 'cd /var/www/jtmkgo && php artisan migrate --force'
+& "C:\Program Files\PuTTY\plink.exe" -batch -hostkey SHA256:rgNQ3Vnu4+J6qIXH4hHzh900JSZXU7nVmn1jgIVO4Iw -i "C:\Path\To\jtmkgo.ppk" ubuntu@go.jtmkpolimas.com 'cd /var/www/jtmkgo && php artisan migrate --force'
 ```
+
+`-batch` refuses a host key that PuTTY has not cached for this host name. `-hostkey` supplies the expected key, so the first connection by domain also works.
 
 Do not run migrations automatically unless the user requested or approved it.
 
@@ -184,7 +189,7 @@ Do not run migrations automatically unless the user requested or approved it.
 If using OpenSSH instead of PuTTY:
 
 ```bash
-ssh -i /path/to/key ubuntu@54.151.202.158
+ssh -i /path/to/key ubuntu@go.jtmkpolimas.com
 cd /var/www/jtmkgo
 git fetch origin feature/program-go
 git pull --ff-only origin feature/program-go
